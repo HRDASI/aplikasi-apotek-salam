@@ -1,10 +1,10 @@
 // Gaji Karyawan: setting, gaji pokok, tunjangan, potongan, kasbon, perhitungan, pembayaran, slip.
-import { rute, S, bisa } from '../inti.js?v=1.25.0';
-import { ikon } from '../menu.js?v=1.25.0';
-import { esc, angka, rupiah, tanggal, toast, modal, konfirmasi, pesanGalat, judulHalaman } from '../ui.js?v=1.25.0';
-import { rpc, hariIni, tabelHtml, unduhTabel, cetakHtml } from '../tabel.js?v=1.25.0';
-import { cetakKertasBiasa } from '../cetak.js?v=1.25.0';
-import { akunKas, opsiKas } from './keuangan.js?v=1.25.0';
+import { rute, S, bisa } from '../inti.js?v=1.26.0';
+import { ikon } from '../menu.js?v=1.26.0';
+import { esc, angka, rupiah, tanggal, toast, modal, konfirmasi, pesanGalat, judulHalaman } from '../ui.js?v=1.26.0';
+import { rpc, hariIni, tabelHtml, unduhTabel, cetakHtml } from '../tabel.js?v=1.26.0';
+import { cetakKertasBiasa } from '../cetak.js?v=1.26.0';
+import { akunKas, opsiKas } from './keuangan.js?v=1.26.0';
 
 const BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const namaBulan = b => `${BLN[Number(b.slice(5)) - 1]} ${b.slice(0, 4)}`;
@@ -192,12 +192,51 @@ function rincianHtml(x) {
   return `<div class="grid-2 rapat"><div class="kartu-sesi"><b>Penerimaan</b>${a.map(barisR).join('') || '<p class="kosong">Gaji pokok belum diisi.</p>'}<div class="baris-total" style="font-weight:800"><span>Jumlah</span><span>${rupiah(Number(x.pokok) + Number(x.tunjangan))}</span></div></div><div class="kartu-sesi"><b>Potongan</b>${b.map(barisR).join('') || '<p class="kosong">Tidak ada.</p>'}<div class="baris-total" style="font-weight:800"><span>Jumlah</span><span>${rupiah(x.potongan)}</span></div></div></div><div class="total-bayar" style="margin-top:12px"><small>Gaji bersih</small><b>${rupiah(x.bersih)}</b></div>`;
 }
 const slip = x => modal({ judul: `Slip Gaji ${namaBulan(x.bulan)}`, ukuran: 'besar', isi: `<p style="margin-top:0"><b>${esc(x.nama)}</b>${x.jabatan ? ' · ' + esc(x.jabatan) : ''}<br><small>${tanggal(x.dari)} s.d. ${tanggal(x.sampai)} · hadir ${angka(x.hadir.hadir)} hari${x.dibayar ? ' · dibayar ' + tanggal(x.dibayar) : ''}</small></p>${rincianHtml(x)}${x.catatan ? `<p>Catatan: ${esc(x.catatan)}</p>` : ''}`, tombol: [{ teks: 'Cetak / PDF', kelas: 'kedua', aksi: () => { cetakSlip([x]); return false; } }, { teks: 'Tutup' }] });
-function cetakSlip(d) {
-  const b = r => `<tr><td>${esc(r.nama)}${r.ket ? ` (${esc(r.ket)})` : ''}</td><td class="k">${rupiah(r.nilai)}</td></tr>`;
-  cetakKertasBiasa(d.map(x => `<section><h2>${esc(S.outlet?.nama || 'Apotek Salam')}</h2><h3>SLIP GAJI ${namaBulan(x.bulan).toUpperCase()}${x.status === 'dibayar' ? '' : ' (BELUM DIBAYAR)'}</h3><p>Nama: <b>${esc(x.nama)}</b>${x.jabatan ? ` · ${esc(x.jabatan)}` : ''}<br>Periode: ${tanggal(x.dari)} s.d. ${tanggal(x.sampai)} · Hadir ${angka(x.hadir.hadir)} hari · Izin ${x.hadir.izin} · Sakit ${x.hadir.sakit} · Cuti ${x.hadir.cuti} · Terlambat ${x.hadir.telat_n} kali</p>
-    <div class="dua"><table><tr><th colspan="2">Penerimaan</th></tr>${x.rincian.filter(r => r.jenis !== 'potongan').map(b).join('')}<tr class="j"><td>Jumlah</td><td class="k">${rupiah(Number(x.pokok) + Number(x.tunjangan))}</td></tr></table><table><tr><th colspan="2">Potongan</th></tr>${x.rincian.filter(r => r.jenis === 'potongan').map(b).join('')}<tr class="j"><td>Jumlah</td><td class="k">${rupiah(x.potongan)}</td></tr></table></div>
-    <p class="b">Gaji bersih: ${rupiah(x.bersih)}</p>${x.catatan ? `<p>Catatan: ${esc(x.catatan)}</p>` : ''}<div class="dua ttd"><span>Penerima<br><br><br>( ${esc(x.nama)} )</span><span>Apotek Salam<br><br><br>( ____________ )</span></div></section>`).join(''),
-  `body{font:11px Arial;color:#000}h2,h3{margin:0 0 3px;text-align:center}section{break-after:page}section:last-child{break-after:auto}.dua{display:flex;gap:14px}.dua>*{flex:1}table{border-collapse:collapse;width:100%;align-self:flex-start}td,th{border-bottom:1px solid #bbb;padding:3px;text-align:left}.k{text-align:right;white-space:nowrap}.j{font-weight:bold}.b{font-size:14px;font-weight:bold;text-align:right}.ttd{text-align:center;margin-top:16px}`, 'Slip Gaji', 'A5 landscape');
+// QR tanda tangan (pustaka sama dengan kartu member, dimuat saat perlu)
+let janjiQR;
+const muatQR = () => (janjiQR ||= new Promise((res, rej) => {
+  if (window.qrcode) return res(window.qrcode);
+  const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';
+  s.onload = () => res(window.qrcode); s.onerror = () => { janjiQR = null; rej(new Error('Gagal memuat QR. Cek internet.')); }; document.head.append(s);
+}));
+function svgQR(teks) {
+  const q = window.qrcode(0, 'M'); q.addData(unescape(encodeURIComponent(teks))); q.make();
+  const n = q.getModuleCount(); let d = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + 1} ${r + 1}h1v1h-1z`;
+  return `<svg class="qr" viewBox="0 0 ${n + 2} ${n + 2}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#0a5f5b"/></svg>`;
+}
+const noSlip = x => `SG/${x.bulan}/${String(x.id).padStart(4, '0')}`;
+async function cetakSlip(d) {
+  const sah = d.some(x => x.status !== 'draf');
+  if (sah) { try { await muatQR(); } catch (e) { return toast(e.message, 'galat'); } }
+  const logo = new URL('img/logo-slip.png', location.href).href, toko = esc(S.outlet?.nama || 'Apotek Salam');
+  const b = r => `<tr><td>${esc(r.nama)}${r.ket ? ` <small>(${esc(r.ket)})</small>` : ''}</td><td class="k">${rupiah(r.nilai)}</td></tr>`;
+  const kotak = (l, v) => `<div><small>${l}</small><b>${v}</b></div>`;
+  cetakKertasBiasa(d.map(x => {
+    const h = x.hadir || {}, tima = x.rincian.filter(r => r.jenis !== 'potongan'), pot = x.rincian.filter(r => r.jenis === 'potongan');
+    const tgSah = x.dibayar || hariIni();
+    const teks = `SLIP GAJI ${(S.outlet?.nama || 'Apotek Salam').toUpperCase()}\nNo: ${noSlip(x)}\nNama: ${x.nama}${x.jabatan ? ` (${x.jabatan})` : ''}\nPeriode: ${namaBulan(x.bulan)}\nGaji bersih: ${rupiah(x.bersih)}\nDisahkan secara elektronik oleh Ismail Joko Purnomo, PSA Apotek Salam, ${tanggal(tgSah)}.`;
+    const status = x.status === 'dibayar' ? `Dibayar ${tanggal(x.dibayar)}` : x.status === 'final' ? 'Final, belum dibayar' : 'DRAF, belum disahkan';
+    return `<section><header><img class="logo" src="${logo}" alt="${toko}"><div class="jd"><b>SLIP GAJI</b><span>${namaBulan(x.bulan)}</span><small>No. ${noSlip(x)}</small></div></header>
+<div class="id">${kotak('Nama', esc(x.nama))}${kotak('Jabatan', esc(x.jabatan || '-'))}${kotak('Periode', `${tanggal(x.dari)} – ${tanggal(x.sampai)}`)}${kotak('Kehadiran', `${angka(h.hadir || 0)} hari`)}${kotak('Izin / Sakit / Cuti', `${h.izin || 0} / ${h.sakit || 0} / ${h.cuti || 0}`)}${kotak('Terlambat', `${h.telat_n || 0} kali`)}</div>
+<div class="dua"><table><tr><th colspan="2">Penerimaan</th></tr>${tima.map(b).join('') || '<tr><td colspan="2" class="ksg">Gaji pokok belum diisi</td></tr>'}<tr class="j"><td>Jumlah</td><td class="k">${rupiah(Number(x.pokok) + Number(x.tunjangan))}</td></tr></table>
+<table class="pt"><tr><th colspan="2">Potongan</th></tr>${pot.map(b).join('') || '<tr><td colspan="2" class="ksg">Tidak ada potongan</td></tr>'}<tr class="j"><td>Jumlah</td><td class="k">${rupiah(x.potongan)}</td></tr></table></div>
+<div class="bawah"><div class="kiri"><div class="net"><small>Gaji bersih diterima</small><b>${rupiah(x.bersih)}</b></div>${x.catatan ? `<p class="cat">Catatan: ${esc(x.catatan)}</p>` : ''}<p class="ket">Status: ${status} · Dokumen ini dibuat dari Aplikasi ${toko}.</p></div>
+<div class="ttd"><span>Penerima,</span><div class="ruang"></div><span>( ${esc(x.nama)} )</span></div>
+<div class="ttd"><span>Mengetahui,</span>${x.status === 'draf' ? '<div class="ruang draf">belum disahkan</div>' : svgQR(teks)}<span>( Ismail Joko Purnomo )</span></div></div></section>`;
+  }).join(''),
+  `*{box-sizing:border-box}body{font:10.5px Arial,sans-serif;color:#1d2b2a;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+section{break-after:page;position:relative;height:142mm;padding:0 6mm;border-top:5px solid #16ada6;border-bottom:3px solid #f5a01a}section:last-child{break-after:auto}
+header{display:flex;align-items:center;justify-content:space-between;padding:8px 0 6px;border-bottom:1.5px solid #f5a01a}
+.logo{height:40px}.jd{text-align:right;display:flex;flex-direction:column}.jd b{font-size:17px;color:#0a5f5b;letter-spacing:1px}.jd span{font-size:12px;color:#0e7d78;font-weight:bold}.jd small{color:#667}
+.id{display:grid;grid-template-columns:1.1fr 1.2fr 1.9fr .9fr 1fr .8fr;gap:6px;background:#e6f7f6;border-radius:6px;padding:6px 8px;margin:8px 0}.id div{display:flex;flex-direction:column}.id small{color:#0e7d78;font-size:8.5px}.id b{font-size:10.5px}
+.dua{display:flex;gap:12px}.dua>*{flex:1}table{border-collapse:collapse;width:100%;align-self:flex-start}
+th{background:#16ada6;color:#fff;text-align:left;padding:4px 6px;font-size:10.5px}.pt th{background:#f5a01a}
+td{border-bottom:1px solid #cfe7e5;padding:3.5px 6px}td small{color:#667}.k{text-align:right;white-space:nowrap}.j td{font-weight:bold;background:#e6f7f6;border-bottom:none}.pt .j td{background:#fff4e2}.ksg{color:#889;font-style:italic}
+.bawah{display:flex;gap:12px;margin-top:10px;align-items:flex-start}.kiri{flex:1.6}
+.net{border:1.5px solid #16ada6;border-radius:6px;padding:6px 10px;display:flex;justify-content:space-between;align-items:center;background:#e6f7f6}.net small{color:#0e7d78}.net b{font-size:16px;color:#0a5f5b}
+.cat{margin:6px 0 0}.ket{color:#889;font-size:8.5px;margin:6px 0 0}
+.ttd{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center}.ruang{height:62px}.ruang.draf{display:flex;align-items:center;color:#c00;font-size:9px}.qr{width:62px;height:62px;margin:2px 0}`, 'Slip Gaji', 'A5 landscape');
 }
 rute('gaji/slip', async el => {
   el.innerHTML = judulHalaman('Slip Gaji Saya', 'Gaji Karyawan / Slip Gaji Saya') + `<div class="kartu"><div data-isi>${kerangka}</div></div>`;
