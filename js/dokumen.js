@@ -1,15 +1,18 @@
 // Halaman dokumen transaksi (daftar + editor) yang dipakai ulang:
 // rencana pembelian, SP, faktur, retur, penyesuaian, opname, perpindahan, konsinyasi.
-import { sb, S, bisa, ambilRef, rute, atauOffline } from './inti.js?v=1.26.0';
-import { cariProdukL, infoProdukL } from './offline.js?v=1.26.0';
-import { ikon } from './menu.js?v=1.26.0';
-import { esc, angka, rupiah, tanggal, waktu, toast, konfirmasi, pesanGalat, judulHalaman, unduhCSV } from './ui.js?v=1.26.0';
+import { sb, S, bisa, ambilRef, rute, atauOffline } from './inti.js?v=1.27.0';
+import { cariProdukL, infoProdukL } from './offline.js?v=1.27.0';
+import { ikon } from './menu.js?v=1.27.0';
+import { esc, angka, rupiah, tanggal, waktu, toast, konfirmasi, pesanGalat, judulHalaman, unduhCSV } from './ui.js?v=1.27.0';
 
 export const STATUS = {
   draft: ['Draft', ''], posting: ['Diposting', 'hijau'], batal: ['Batal', 'merah'], diproses: ['Diproses', 'teal'],
   dipesan: ['Dipesan', 'teal'], sebagian: ['Diterima sebagian', 'oranye'], selesai: ['Selesai', 'hijau'],
+  diajukan: ['Diajukan', 'oranye'], ditolak: ['Ditolak', 'merah'],
 };
-export const chipStatus = s => `<span class="chip ${STATUS[s]?.[1] || ''}">${esc(STATUS[s]?.[0] || s)}</span>`;
+// cfg.labelStatus: { status: [label, warna] } untuk mengganti nama status di dokumen tertentu (mis. posting = "Dalam perjalanan")
+const infoStatus = (s, cfg) => cfg?.labelStatus?.[s] || STATUS[s];
+export const chipStatus = (s, cfg) => `<span class="chip ${infoStatus(s, cfg)?.[1] || ''}">${esc(infoStatus(s, cfg)?.[0] || s)}</span>`;
 const hariIni = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 const awalBulan = () => hariIni().slice(0, 8) + '01';
 const bulat = (v, d = 4) => Math.round(Number(v || 0) * 10 ** d) / 10 ** d;
@@ -115,8 +118,9 @@ function halamanDaftar(cfg) {
         <div class="cari">${ikon('cari')}<input class="input" placeholder="Cari nomor${cfg.cariSupplier !== false ? ' / no. faktur' : ''}..." data-q></div>
         <label>Dari <input type="date" class="input" style="width:auto" data-dari value="${awalBulan()}"></label>
         <label>Sampai <input type="date" class="input" style="width:auto" data-sampai value="${hariIni()}"></label>
-        <select class="input" style="width:auto" data-status><option value="">Semua status</option>${cfg.statusOpsi.map(s => `<option value="${s}">${STATUS[s][0]}</option>`).join('')}</select>
+        <select class="input" style="width:auto" data-status><option value="">Semua status</option>${cfg.statusOpsi.map(s => `<option value="${s}">${infoStatus(s, cfg)[0]}</option>`).join('')}</select>
         <span style="margin-left:auto;color:var(--teks-2)" data-info></span></div>
+        ${cfg.atasDaftar ? '<div data-atas-daftar></div>' : ''}
         <div class="bungkus-tabel"><table class="tabel kartu-hp"><thead><tr><th>Nomor</th><th>Tanggal</th>${cfg.daftarKolom.map(k => `<th class="${k.angka ? 'angka' : ''}">${esc(k.label)}</th>`).join('')}<th>Status</th></tr></thead>
         <tbody data-isi></tbody></table></div></div>`;
     let data = [];
@@ -136,17 +140,18 @@ function halamanDaftar(cfg) {
       data = d;
       el.querySelector('[data-info]').textContent = `${angka(d.length)} dokumen`;
       isi.innerHTML = d.length ? d.map(r => `<tr style="cursor:pointer" data-buka="${r.id}"><td data-label="Nomor"><b>${esc(r.no)}</b></td><td data-label="Tanggal">${tanggal(r.tanggal)}</td>
-        ${cfg.daftarKolom.map(k => `<td data-label="${esc(k.label)}" class="${k.angka ? 'angka' : ''}">${k.nilai(r)}</td>`).join('')}<td data-label="Status">${chipStatus(r.status)}</td></tr>`).join('')
+        ${cfg.daftarKolom.map(k => `<td data-label="${esc(k.label)}" class="${k.angka ? 'angka' : ''}">${k.nilai(r)}</td>`).join('')}<td data-label="Status">${chipStatus(r.status, cfg)}</td></tr>`).join('')
         : `<tr><td class="kosong" colspan="20">Belum ada dokumen pada rentang ini.${boleh ? ` <a href="#/${cfg.rute}/baru">Buat baru</a>` : ''}</td></tr>`;
     }
     el.addEventListener('click', e => {
       const tr = e.target.closest('[data-buka]'); if (tr) location.hash = `#/${cfg.rute}/${tr.dataset.buka}`;
       if (e.target.closest('[data-csv]')) unduhCSV(cfg.judul.toLowerCase().replace(/\W+/g, '-'),
-        [{ label: 'Nomor', nilai: r => r.no }, { label: 'Tanggal', nilai: r => r.tanggal }, ...cfg.daftarKolom.map(k => ({ label: k.label, nilai: r => (k.csv || k.nilai)(r).toString().replace(/<[^>]+>/g, '') })), { label: 'Status', nilai: r => STATUS[r.status]?.[0] }], data);
+        [{ label: 'Nomor', nilai: r => r.no }, { label: 'Tanggal', nilai: r => r.tanggal }, ...cfg.daftarKolom.map(k => ({ label: k.label, nilai: r => (k.csv || k.nilai)(r).toString().replace(/<[^>]+>/g, '') })), { label: 'Status', nilai: r => infoStatus(r.status, cfg)?.[0] }], data);
     });
-    el.addEventListener('change', muat);
+    el.addEventListener('change', e => { if (!e.target.closest('[data-atas-daftar]')) muat(); });
     let jeda; el.querySelector('[data-q]').addEventListener('input', () => { clearTimeout(jeda); jeda = setTimeout(muat, 300); });
     muat();
+    if (cfg.atasDaftar) cfg.atasDaftar(el.querySelector('[data-atas-daftar]')).catch(e => toast(pesanGalat(e), 'galat'));
   };
 }
 
@@ -163,7 +168,7 @@ function halamanEditor(cfg) {
     } else {
       const { data: h, error } = await sb.from(cfg.tabel).select('*').eq('id', idParam).single();
       if (error) { el.innerHTML = `<div class="pesan galat">${esc(pesanGalat(error))}</div>`; return; }
-      const adaBatch = !['rencana', 'pesanan'].includes(cfg.jenis);
+      const adaBatch = !(cfg.tanpaBatch ?? ['rencana', 'pesanan'].includes(cfg.jenis));
       const { data: it, error: e2 } = await sb.from(cfg.tabelItem).select(adaBatch ? '*, batch:batch_id(no_batch,ed,qty,konsinyasi,gudang:gudang_id(nama))' : '*').eq(cfg.fk, idParam).order('id');
       if (e2) { el.innerHTML = `<div class="pesan galat">${esc(pesanGalat(e2))}</div>`; return; }
       st.header = h; st.items = it; st.status = h.status;
@@ -184,7 +189,7 @@ function halamanEditor(cfg) {
 
     const judul = baru ? 'Buat ' + cfg.satuan : `${cfg.satuan} ${st.header.no}`;
     el.innerHTML = judulHalaman(judul, cfg.remah, `<a class="tombol kedua" href="#/${cfg.rute}">${ikon('kiri')} Daftar</a>`) +
-      `<div class="kartu"><div style="display:flex;gap:10px;align-items:center;margin-bottom:12px"><b>${esc(st.header.no || 'Dokumen baru')}</b>${chipStatus(st.status)}
+      `<div class="kartu"><div style="display:flex;gap:10px;align-items:center;margin-bottom:12px"><b>${esc(st.header.no || 'Dokumen baru')}</b>${chipStatus(st.status, cfg)}
         ${st.header.diposting ? `<small style="color:var(--teks-2)">diposting ${waktu(st.header.diposting)}</small>` : ''}</div>
         <form class="form-grid" data-header onsubmit="return false"></form><div data-info-header></div></div>
       <div class="kartu"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><h3 style="margin:0">Barang</h3>
