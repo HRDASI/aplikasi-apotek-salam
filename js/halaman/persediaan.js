@@ -1,16 +1,17 @@
 // Persediaan: Daftar Produk (dengan stok & kartu stok), Defecta, Stok Kedaluwarsa, Stok Opname, Penyesuaian, Perpindahan.
-import { rute, sb, S, bisa, ambilSemua } from '../inti.js?v=1.26.0';
-import { ikon } from '../menu.js?v=1.26.0';
-import { esc, angka, rupiah, tanggal, waktu, toast, modal, pesanGalat, judulHalaman, unduhCSV } from '../ui.js?v=1.26.0';
-import { halamanCrud } from '../crud.js?v=1.26.0';
-import { cfgProduk } from './master.js?v=1.26.0';
-import { rutekanDokumen, barisTotal } from '../dokumen.js?v=1.26.0';
-import { ambilKonfig } from './pengaturan.js?v=1.26.0';
-import { bukaCetakLabel } from '../label.js?v=1.26.0';
+import { rute, sb, S, bisa, ambilSemua } from '../inti.js?v=1.27.0';
+import { ikon } from '../menu.js?v=1.27.0';
+import { esc, angka, rupiah, tanggal, waktu, toast, modal, pesanGalat, judulHalaman, unduhCSV } from '../ui.js?v=1.27.0';
+import { halamanCrud } from '../crud.js?v=1.27.0';
+import { cfgProduk } from './master.js?v=1.27.0';
+import { rutekanDokumen, barisTotal } from '../dokumen.js?v=1.27.0';
+import { ambilKonfig } from './pengaturan.js?v=1.27.0';
+import { bukaCetakLabel } from '../label.js?v=1.27.0';
 
 export const JENIS_MUTASI = {
   beli: 'Pembelian', retur_beli: 'Retur pembelian', penyesuaian: 'Penyesuaian', opname: 'Stok opname', pindah_keluar: 'Pindah keluar',
   pindah_masuk: 'Pindah masuk', konsinyasi: 'Konsinyasi masuk', retur_konsinyasi: 'Retur konsinyasi', jual: 'Penjualan', retur_jual: 'Retur penjualan',
+  selisih_mutasi: 'Selisih mutasi',
 };
 const namaJenis = j => j.startsWith('batal_') ? 'Batal ' + (JENIS_MUTASI[j.slice(6)] || j.slice(6)).toLowerCase() : (JENIS_MUTASI[j] || j);
 const hariIni = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
@@ -221,8 +222,8 @@ export function tampilCekHarga(daftar, batas, saran) {
 rute('persediaan/peringatan', async (el, [tab]) => {
   const k = await ambilKonfig();
   const aktif = JENIS_PERINGATAN.some(j => j[0] === tab) ? tab : 'ed';
-  const jumlah = await hitungPeringatan();
-  el.innerHTML = judulHalaman('Peringatan Stok', 'Persediaan / Peringatan Stok', `<button class="tombol kedua" data-csv>${ikon('unduh')} Unduh</button>`) +
+  const [jumlah, banner] = await Promise.all([hitungPeringatan(), import('./mutasi.js?v=1.27.0').then(m => m.bannerMutasi()).catch(() => '')]);
+  el.innerHTML = judulHalaman('Peringatan Stok', 'Persediaan / Peringatan Stok', `<button class="tombol kedua" data-csv>${ikon('unduh')} Unduh</button>`) + banner +
     `<div class="kartu"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${JENIS_PERINGATAN.map(([j, l, w]) => `<a href="#/persediaan/peringatan/${j}" class="tombol ${j === aktif ? '' : 'kedua'} kecil">${esc(l)} <span class="chip ${jumlah[j] ? w : ''}" style="margin-left:4px">${jumlah[j]}</span></a>`).join('')}</div>
     <p style="color:var(--teks-2);margin:0 0 10px" data-ket></p>
     <div class="bungkus-tabel"><table class="tabel kartu-hp" data-tabel></table></div></div>`;
@@ -320,13 +321,15 @@ rutekanDokumen({
   jenis: 'perpindahan', rute: 'persediaan/perpindahan', judul: 'Perpindahan Stok', satuan: 'Perpindahan Stok', remah: 'Persediaan / Perpindahan Stok', stok: true,
   tabel: 'perpindahan_stok', tabelItem: 'perpindahan_item', fk: 'perpindahan_id', kunci: 'persediaan.perpindahan', labelPosting: 'Simpan & Pindahkan',
   statusOpsi: ['draft', 'posting', 'batal'], selectDaftar: '*, gudang:gudang_id(nama), tujuan:outlet_tujuan_id(nama), gtujuan:gudang_tujuan_id(nama)',
-  daftarKolom: [{ label: 'Dari', nilai: r => esc(r.gudang?.nama || 'Semua gudang') }, { label: 'Ke', nilai: r => esc(`${r.tujuan?.nama || ''} · ${r.gtujuan?.nama || 'gudang utama'}`) }],
+  daftarKolom: [{ label: 'Dari', nilai: r => esc(r.gudang?.nama || 'Semua gudang') }, { label: 'Ke', nilai: r => esc(`${r.outlet_tujuan_id && r.outlet_tujuan_id !== r.outlet_id ? (r.tujuan?.nama || '') + ' · ' : ''}${r.gtujuan?.nama || 'gudang utama'}`) }],
+  // Khusus antar gudang dalam outlet sendiri. Ke outlet lain lewat Multi Outlet → Mutasi Keluar.
   header: [
     { f: 'tanggal', label: 'Tanggal', tipe: 'tanggal', wajib: true }, gudangOutlet('Dari Gudang'),
-    { f: 'outlet_tujuan_id', label: 'Ke Outlet', tipe: 'ref', ref: 'outlet', wajib: true },
-    { f: 'gudang_tujuan_id', label: 'Ke Gudang', tipe: 'ref', ref: 'gudang', refKolom: 'id,nama,outlet_id', saring: (o, h) => o.outlet_id === h.outlet_tujuan_id, bantu: 'Kosongkan untuk gudang utama outlet tujuan.' },
+    { f: 'gudang_tujuan_id', label: 'Ke Gudang', tipe: 'ref', ref: 'gudang', refKolom: 'id,nama,outlet_id', saring: o => o.outlet_id === S.pengguna.outlet_id, wajib: true,
+      bantu: 'Hanya antar gudang di outlet ini. Kirim ke outlet lain lewat <a href="#/outlet/mutasi">Multi Outlet → Mutasi Keluar</a>.' },
     { f: 'catatan', label: 'Catatan', tipe: 'area' },
   ],
+  headerTambahan: ['outlet_tujuan_id'],
   bawaan: () => ({ outlet_tujuan_id: S.pengguna.outlet_id }), filterBatch: filterGudang,
   item: [{ f: 'produk', label: 'Produk', tipe: 'produk' }, { f: 'batch', label: 'Batch', tipe: 'batch' }, { f: 'qty', label: 'Jumlah (satuan dasar)', tipe: 'angka' }],
   itemBaru: () => ({ qty: 1 }), gabung: false,
