@@ -1,8 +1,8 @@
 // Master Data, Kontak, Multi Outlet, Metode Pembayaran: memakai halamanCrud.
-import { rute, sb, ambilRef } from '../inti.js?v=1.27.0';
-import { halamanCrud } from '../crud.js?v=1.27.0';
-import { esc, rupiah, angka, toast } from '../ui.js?v=1.27.0';
-import { bukaKartu } from './member.js?v=1.27.0';
+import { rute, sb, ambilRef } from '../inti.js?v=1.28.0';
+import { halamanCrud } from '../crud.js?v=1.28.0';
+import { esc, rupiah, angka, toast } from '../ui.js?v=1.28.0';
+import { bukaKartu } from './member.js?v=1.28.0';
 
 export const GOLONGAN = [
   ['bebas', 'Obat Bebas'], ['bebas_terbatas', 'Obat Bebas Terbatas'], ['keras', 'Obat Keras (K)'], ['okt', 'OKT'],
@@ -77,6 +77,8 @@ const kolomProduk = [
   { f: 'stok_min', label: 'Stok Minimum', tipe: 'angka', min: 0, daftar: false },
   { f: 'stok_maks', label: 'Stok Maksimum', tipe: 'angka', min: 0, daftar: false },
   { f: 'wajib_resep', label: 'Wajib resep dokter', tipe: 'bool', daftar: false },
+  { f: 'obat_rutin', label: 'Obat rutin (untuk pengingat CRM)', tipe: 'bool', daftar: false },
+  { f: 'pakai_per_hari', label: 'Pemakaian per hari (satuan dasar)', tipe: 'angka', min: 0, daftar: false, bantu: 'Untuk obat rutin, mis. 1 tablet/hari. Dipakai memperkirakan kapan obat pelanggan habis.' },
   { f: 'konsinyasi', label: 'Barang konsinyasi (titipan)', tipe: 'bool', daftar: false },
   { f: 'aktif', label: 'Aktif', tipe: 'bool', daftar: false },
   { f: 'keterangan', label: 'Keterangan', tipe: 'area', daftar: false },
