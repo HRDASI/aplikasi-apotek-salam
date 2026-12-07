@@ -1,10 +1,10 @@
 // CRM: Profil Pelanggan, Pengingat Obat Rutin (refill), Segmen Pelanggan, Kirim WA, Template Pesan.
 // Pesan disusun di server (crm_pesan): persetujuan WA dicek, nama obat keras/OKT disamarkan, riwayat dicatat.
-import { rute, sb, bisa } from '../inti.js?v=1.30.0';
-import { UJI } from '../config.js?v=1.30.0';
-import { ikon } from '../menu.js?v=1.30.0';
-import { esc, angka, rupiah, tanggal, waktu, toast, modal, konfirmasi, pesanGalat, judulHalaman, unduhCSV } from '../ui.js?v=1.30.0';
-import { halamanCrud } from '../crud.js?v=1.30.0';
+import { rute, sb, bisa } from '../inti.js?v=1.31.0';
+import { UJI } from '../config.js?v=1.31.0';
+import { ikon } from '../menu.js?v=1.31.0';
+import { esc, angka, rupiah, tanggal, waktu, toast, modal, konfirmasi, pesanGalat, judulHalaman, unduhCSV } from '../ui.js?v=1.31.0';
+import { halamanCrud } from '../crud.js?v=1.31.0';
 
 const noWA = t => { const n = String(t || '').replace(/\D/g, ''); return n.startsWith('0') ? '62' + n.slice(1) : n.startsWith('8') ? '62' + n : n; };
 const hariIni = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
