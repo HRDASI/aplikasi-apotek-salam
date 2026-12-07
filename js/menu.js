@@ -118,5 +118,5 @@ for (const g of MENU) {
 
 // Ikon modul di beranda HP (urutan seperti aplikasi lama)
 export const MODUL_HP = ['penjualan', 'pembelian', 'keuangan', 'laporan', 'pengguna', 'persediaan', 'konsinyasi', 'kontak', 'analisis', 'pelayanan',
-  'promo', 'akuntansi', 'dashboard', 'gaji', 'kpi', 'master', 'outlet', 'pengaturan'];
-export const LABEL_HP = { pengguna: 'Pengguna', pelayanan: 'Pelayanan Apotek', konsinyasi: 'Konsinyasi', promo: 'Promo', master: 'Master Data', outlet: 'Outlet', kpi: 'KPI', gaji: 'Gaji' };
+  'promo', 'crm', 'online', 'akuntansi', 'dashboard', 'gaji', 'kpi', 'master', 'outlet', 'pengaturan'];
+export const LABEL_HP = { pengguna: 'Pengguna', pelayanan: 'Pelayanan Apotek', konsinyasi: 'Konsinyasi', promo: 'Promo', master: 'Master Data', outlet: 'Outlet', kpi: 'KPI', gaji: 'Gaji', crm: 'CRM', online: 'Jualan Online' };
