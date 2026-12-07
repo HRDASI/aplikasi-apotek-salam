@@ -1,7 +1,7 @@
 // Pelayanan Apotek → Asisten Apoteker AI (khusus tim, wajib login). Memanggil Edge Function "tanya-tim".
-import { rute, sb } from '../inti.js?v=1.32.0';
-import { SUPABASE_URL, SUPABASE_KEY } from '../config.js?v=1.32.0';
-import { esc, toast, judulHalaman } from '../ui.js?v=1.32.0';
+import { rute, sb } from '../inti.js?v=1.32.1';
+import { SUPABASE_URL, SUPABASE_KEY } from '../config.js?v=1.32.1';
+import { esc, toast, judulHalaman } from '../ui.js?v=1.32.1';
 
 const CONTOH = ['Interaksi simvastatin dengan klaritromisin?', 'Dosis parasetamol sirup untuk anak 15 kg?', 'Padanan generik untuk merek yang zat aktifnya amlodipin, mana yang stoknya ada?',
   'ED terdekat stok amoksisilin 500?', 'Cara retur penjualan di aplikasi?', 'Cara menerima mutasi dari outlet lain?'];
@@ -24,7 +24,7 @@ rute('pelayanan/ai', async el => {
   el.innerHTML = judulHalaman('Asisten Apoteker AI', 'Pelayanan Apotek / Asisten Apoteker AI') +
     `<div class="kartu" style="display:flex;flex-direction:column;height:calc(100vh - 190px);min-height:420px;padding:0;overflow:hidden">
       <p class="pesan" style="margin:0;border-radius:0">Bantuan informasi obat, stok apotek, dan cara memakai aplikasi. <b>Keputusan klinis tetap di Apoteker</b>; untuk kasus berisiko cek ulang ke referensi resmi. Jangan menulis data pribadi pasien. <span data-sisa></span></p>
-      <div data-isi style="flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px"></div>
+      <div data-isi style="flex:1;overflow-y:auto;overflow-x:hidden;padding:14px;display:flex;flex-direction:column;gap:10px"></div>
       <form data-f style="display:flex;gap:8px;padding:10px;border-top:1px solid var(--garis,#e5e7eb)" onsubmit="return false">
         <textarea class="input" name="q" rows="2" maxlength="1500" placeholder="Tulis pertanyaan… (Enter kirim, Shift+Enter baris baru)" style="flex:1;resize:none"></textarea>
         <button class="tombol" data-kirim>Kirim</button></form></div>`;
@@ -35,7 +35,7 @@ rute('pelayanan/ai', async el => {
     if (!riwayat.length) {
       gelembung('Halo! Saya bisa bantu soal obat, stok apotek, dan cara memakai aplikasi. Contoh pertanyaan:', false);
       const c = document.createElement('div'); c.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap';
-      c.innerHTML = CONTOH.map((x, i) => `<button class="tombol kedua kecil" data-contoh="${i}">${esc(x)}</button>`).join(''); isi.append(c);
+      c.innerHTML = CONTOH.map((x, i) => `<button class="tombol kedua kecil" data-contoh="${i}" style="white-space:normal;text-align:left;height:auto;max-width:100%">${esc(x)}</button>`).join(''); isi.append(c);
     } else for (const r of riwayat) gelembung(r.peran === 'user' ? esc(r.teks) : format(r.teks), r.peran === 'user');
   };
   awal();
