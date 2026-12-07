@@ -1,8 +1,8 @@
 // Jualan Online: Katalog Online (memilih produk yang tampil di website, foto, deskripsi).
 // Obat keras/OKT/psikotropika/narkotika & wajib resep tidak bisa ditampilkan (dijaga server: boleh_online).
-import { rute, sb, bisa, ambilRef } from '../inti.js?v=1.29.0';
-import { ikon } from '../menu.js?v=1.29.0';
-import { esc, angka, rupiah, toast, modal, pesanGalat, judulHalaman } from '../ui.js?v=1.29.0';
+import { rute, sb, bisa, ambilRef } from '../inti.js?v=1.30.0';
+import { ikon } from '../menu.js?v=1.30.0';
+import { esc, angka, rupiah, toast, modal, pesanGalat, judulHalaman } from '../ui.js?v=1.30.0';
 
 const PER = 50;
 const FILTER = [['belum', 'Belum tampil'], ['tampil', 'Sudah tampil'], ['dilarang', 'Tidak boleh online'], ['semua', 'Semua']];
@@ -140,4 +140,107 @@ rute('online/katalog', async el => {
   }
 
   ringkas(); muat();
+});
+
+// ===================== Pesanan Online =====================
+const ST_PO = { baru: ['Baru', 'oranye'], diproses: ['Diproses', 'teal'], siap: ['Siap diambil/diantar', 'teal'], selesai: ['Selesai', 'hijau'], batal: ['Batal', 'merah'] };
+const chipPO = s => `<span class="chip ${ST_PO[s]?.[1] || ''}">${esc(ST_PO[s]?.[0] || s)}</span>`;
+const noWA = t => { const n = String(t || '').replace(/\D/g, ''); return n.startsWith('0') ? '62' + n.slice(1) : n.startsWith('8') ? '62' + n : n; };
+const jamTgl = v => v ? new Date(v).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+
+export async function hitungPesananBaru() {
+  if (!bisa('online.pesanan') && !bisa('penjualan.kasir')) return 0;
+  const { count } = await sb.from('pesanan_online').select('id', { count: 'exact', head: true }).eq('status', 'baru');
+  return count || 0;
+}
+
+rute('online/pesanan', async el => {
+  el.innerHTML = judulHalaman('Pesanan Online', 'Jualan Online / Pesanan Online') + `<div class="kartu"><div class="alat-tabel">
+      <select class="input" style="width:auto" data-st><option value="aktif">Perlu diproses</option><option value="selesai">Selesai</option><option value="batal">Batal</option><option value="">Semua</option></select>
+      <span style="margin-left:auto;color:var(--teks-2)" data-info></span></div>
+      <p style="color:var(--teks-2);margin:0 0 10px">Pesanan dari website. Hubungi pemesan lewat WA untuk konfirmasi (stok, ongkir bila diantar), lalu <b>Proses di Kasir</b> saat barang diambil/dibayar.</p>
+      <div class="bungkus-tabel"><table class="tabel kartu-hp"><thead><tr><th>Nomor</th><th>Waktu</th><th>Pemesan</th><th>Cara</th><th class="angka">Perkiraan</th><th>Status</th></tr></thead><tbody data-isi></tbody></table></div></div>`;
+  let data = [];
+  const muat = async () => {
+    const st = el.querySelector('[data-st]').value, isi = el.querySelector('[data-isi]');
+    isi.innerHTML = '<tr><td class="kosong" colspan="6">Memuat...</td></tr>';
+    let q = sb.from('pesanan_online').select('*, item:pesanan_online_item(*)').order('waktu', { ascending: st === 'aktif' }).limit(200);
+    q = st === 'aktif' ? q.in('status', ['baru', 'diproses', 'siap']) : st ? q.eq('status', st) : q;
+    const { data: d, error } = await q;
+    if (error) { isi.innerHTML = `<tr><td class="kosong" colspan="6">${esc(pesanGalat(error))}</td></tr>`; return; }
+    data = d;
+    el.querySelector('[data-info]').textContent = `${angka(d.length)} pesanan`;
+    isi.innerHTML = d.length ? d.map((p, i) => `<tr style="cursor:pointer" data-buka="${i}"><td data-label="Nomor"><b>${esc(p.no)}</b></td><td data-label="Waktu">${jamTgl(p.waktu)}</td>
+      <td data-label="Pemesan">${esc(p.nama)}<br><small style="color:var(--teks-2)">${esc(p.telp)}</small></td><td data-label="Cara">${p.cara === 'antar' ? '🛵 Antar' : '🏪 Ambil'}</td>
+      <td data-label="Perkiraan" class="angka">${rupiah(p.total)}</td><td data-label="Status">${chipPO(p.status)}</td></tr>`).join('')
+      : `<tr><td class="kosong" colspan="6">${st === 'aktif' ? 'Tidak ada pesanan yang perlu diproses. 👍' : 'Belum ada pesanan.'}</td></tr>`;
+  };
+  const ubahStatus = async (p, s, alasan = null) => { const { error } = await sb.rpc('ubah_pesanan_online', { p_id: p.id, p_status: s, p_alasan: alasan, p_penjualan: null }); if (error) throw error; toast('Status diperbarui', 'sukses'); muat(); };
+  function buka(p) {
+    const aktif = !['selesai', 'batal'].includes(p.status);
+    const teksWA = `Assalamu'alaikum ${p.nama}, kami dari Apotek Salam. Pesanan ${p.no} sudah kami terima` + (p.cara === 'antar' ? '. Untuk pengantaran, ongkirnya Rp ... Mohon konfirmasinya.' : ' dan sedang kami siapkan. Kami kabari bila sudah siap diambil.');
+    const tombol = [{ teks: 'Tutup', kelas: 'kedua' }];
+    if (aktif) {
+      tombol.push({ teks: 'Batalkan', kelas: 'bahaya', aksi: async () => {
+        modal({ judul: 'Batalkan ' + p.no, ukuran: 'kecil', isi: '<label class="isian"><span>Alasan</span><input data-alasan placeholder="mis. stok habis, pemesan membatalkan"></label>',
+          tombol: [{ teks: 'Kembali', kelas: 'kedua' }, { teks: 'Batalkan Pesanan', kelas: 'bahaya', aksi: async m => { await ubahStatus(p, 'batal', m.querySelector('[data-alasan]').value); } }] });
+      } });
+      if (p.status === 'baru') tombol.push({ teks: 'Tandai Diproses', kelas: 'kedua', aksi: () => ubahStatus(p, 'diproses') });
+      if (['baru', 'diproses'].includes(p.status)) tombol.push({ teks: 'Siap diambil/diantar', kelas: 'kedua', aksi: () => ubahStatus(p, 'siap') });
+      if (bisa('penjualan.kasir')) tombol.push({ teks: 'Proses di Kasir', aksi: async () => {
+        sessionStorage.setItem('online-ke-kasir', JSON.stringify({ id: p.id, no: p.no, nama: p.nama, items: p.item.filter(i => i.produk_id).map(i => ({ produk_id: i.produk_id, qty: Number(i.qty) })) }));
+        if (p.status === 'baru') await sb.rpc('ubah_pesanan_online', { p_id: p.id, p_status: 'diproses', p_alasan: null, p_penjualan: null });
+        location.hash = '#/penjualan/kasir';
+      } });
+    }
+    modal({ judul: 'Pesanan ' + p.no, ukuran: 'besar', isi: `<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px">${chipPO(p.status)}<span>${jamTgl(p.waktu)}</span><span>${p.cara === 'antar' ? '🛵 Diantar' : '🏪 Diambil di apotek'}</span></div>
+        <p style="margin:0 0 6px"><b>${esc(p.nama)}</b> · ${esc(p.telp)} <a class="tombol kedua kecil" target="_blank" rel="noopener" href="https://wa.me/${noWA(p.telp)}?text=${encodeURIComponent(teksWA)}">WA pemesan</a></p>
+        ${p.alamat ? `<p style="margin:0 0 6px">Alamat: ${esc(p.alamat)}</p>` : ''}${p.catatan ? `<p style="margin:0 0 6px">Catatan: ${esc(p.catatan)}</p>` : ''}
+        ${p.alasan_batal ? `<p class="pesan galat">Dibatalkan: ${esc(p.alasan_batal)}</p>` : ''}
+        <div class="bungkus-tabel"><table class="tabel"><thead><tr><th>Barang</th><th class="angka">Jumlah</th><th class="angka">Harga</th><th class="angka">Subtotal</th></tr></thead><tbody>
+        ${p.item.map(i => `<tr><td>${esc(i.nama)}</td><td class="angka">${angka(i.qty)} ${esc(i.satuan || '')}</td><td class="angka">${rupiah(i.harga)}</td><td class="angka">${rupiah(i.subtotal)}</td></tr>`).join('')}
+        <tr><td colspan="3" style="text-align:right"><b>Perkiraan total</b></td><td class="angka"><b>${rupiah(p.total)}</b></td></tr></tbody></table></div>
+        <small style="color:var(--teks-2)">Harga mengikuti harga jual saat dipesan. Harga akhir, diskon, dan ongkir dihitung di Kasir.</small>
+        ${p.diubah ? `<p style="color:var(--teks-2);margin:8px 0 0">Terakhir diubah ${jamTgl(p.diubah)} oleh ${esc(p.diubah_oleh || '')}</p>` : ''}`, tombol });
+  }
+  el.querySelector('[data-st]').onchange = muat;
+  el.addEventListener('click', e => { const tr = e.target.closest('[data-buka]'); if (tr) buka(data[tr.dataset.buka]); });
+  muat();
+});
+
+// ===================== Pengaturan Website =====================
+rute('online/pengaturan', async el => {
+  const [{ data: k }, { data: outlet }] = await Promise.all([sb.from('konfigurasi').select('nilai').eq('kunci', 'online').maybeSingle(), sb.from('outlet').select('id,nama,alamat,telp').eq('aktif', true).order('id')]);
+  const v = k?.nilai || {}, boleh = bisa('online.pengaturan');
+  const layanan = (v.layanan || []).join('\n');
+  el.innerHTML = judulHalaman('Pengaturan Website', 'Jualan Online / Pengaturan Website') + `<form class="kartu" data-f onsubmit="return false">
+    <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px">
+      <label class="cek" style="margin:0"><input type="checkbox" name="aktif" ${v.aktif ? 'checked' : ''}> <b>Website aktif</b> (katalog tampil untuk umum)</label>
+      <label class="cek" style="margin:0"><input type="checkbox" name="pesan_aktif" ${v.pesan_aktif !== false ? 'checked' : ''}> Terima pesanan online</label>
+      <label class="cek" style="margin:0"><input type="checkbox" name="antar" ${v.antar ? 'checked' : ''}> Layanan antar</label></div>
+    <div class="form-grid">
+      <label class="isian"><span>Outlet untuk stok & pesanan</span><select name="outlet_id">${(outlet || []).map(o => `<option value="${o.id}" ${Number(v.outlet_id) === o.id ? 'selected' : ''}>${esc(o.nama)}</option>`).join('')}</select></label>
+      <label class="isian"><span>Nomor WhatsApp pesanan</span><input name="wa" value="${esc(v.wa || '')}" placeholder="kosong = nomor di Profil Bisnis"></label>
+      <label class="isian"><span>Judul website</span><input name="judul" value="${esc(v.judul || 'Apotek Salam')}"></label>
+      <label class="isian"><span>Slogan singkat</span><input name="tagline" value="${esc(v.tagline || '')}"></label>
+      <label class="isian lebar"><span>Tentang apotek</span><textarea name="tentang" rows="3">${esc(v.tentang || '')}</textarea></label>
+      <label class="isian lebar"><span>Jam buka</span><textarea name="jam" rows="2" placeholder="mis. Setiap hari 07.00–22.00">${esc(v.jam || '')}</textarea></label>
+      <label class="isian lebar"><span>Alamat (kosong = alamat outlet)</span><input name="alamat" value="${esc(v.alamat || '')}"></label>
+      <label class="isian lebar"><span>Link Google Maps</span><input name="maps" value="${esc(v.maps || '')}" placeholder="https://maps.app.goo.gl/..."></label>
+      <label class="isian lebar"><span>Layanan (satu per baris)</span><textarea name="layanan" rows="5" placeholder="Tebus resep dokter\nKonsultasi obat dengan apoteker">${esc(layanan)}</textarea></label>
+      <label class="isian lebar"><span>Keterangan layanan antar</span><input name="catatan_antar" value="${esc(v.catatan_antar || '')}"></label>
+    </div>
+    ${boleh ? '<div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="tombol" data-simpan>Simpan</button></div>' : ''}</form>
+    <p class="pesan" style="margin-top:0">Semua teks di sini tampil untuk umum di website. Pastikan benar sebelum mengaktifkan.</p>`;
+  if (!boleh) el.querySelectorAll('[data-f] input,[data-f] select,[data-f] textarea').forEach(i => { i.disabled = true; });
+  el.querySelector('[data-simpan]')?.addEventListener('click', async () => {
+    const f = el.querySelector('[data-f]');
+    const p = { aktif: f.aktif.checked, pesan_aktif: f.pesan_aktif.checked, antar: f.antar.checked, outlet_id: Number(f.outlet_id.value) || null,
+      wa: f.wa.value.trim(), judul: f.judul.value.trim(), tagline: f.tagline.value.trim(), tentang: f.tentang.value.trim(), jam: f.jam.value.trim(), alamat: f.alamat.value.trim(),
+      maps: f.maps.value.trim(), layanan: f.layanan.value.split('\n').map(x => x.trim()).filter(Boolean), catatan_antar: f.catatan_antar.value.trim() };
+    if (p.maps && !/^https:\/\//.test(p.maps)) return toast('Link Maps harus diawali https://', 'galat');
+    const { error } = await sb.rpc('simpan_info_toko', { p });
+    if (error) return toast(pesanGalat(error), 'galat');
+    toast('Tersimpan', 'sukses');
+  });
 });
