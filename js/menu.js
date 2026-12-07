@@ -76,7 +76,7 @@ export const MENU = [
   { k: 'crm', t: 'CRM', i: 'crm', anak: [
     ['profil', 'Profil Pelanggan', 1], ['refill', 'Pengingat Obat Rutin', 1], ['segmen', 'Segmen Pelanggan', 1], ['kirim', 'Kirim WA', 1], ['template', 'Template Pesan', 1]] },
   { k: 'online', t: 'Jualan Online', i: 'online', anak: [
-    ['pesanan', 'Pesanan Online', 1, ['online.pesanan', 'penjualan.kasir']], ['katalog', 'Katalog Online', 1], ['pengaturan', 'Pengaturan Website', 1]] },
+    ['pesanan', 'Pesanan Online', 1, ['online.pesanan', 'penjualan.kasir']], ['katalog', 'Katalog Online', 1], ['pengaturan', 'Pengaturan Website', 1], ['ai', 'Tanya AI', 1]] },
   { k: 'laporan', t: 'Laporan', i: 'laporan', anak: [
     ['penjualan', 'Laporan Penjualan', 1], ['shift', 'Laporan per Shift', 1, ['laporan.penjualan', 'penjualan.kasir']], ['pembelian', 'Laporan Pembelian', 1], ['persediaan', 'Laporan Persediaan', 1],
     ['keuangan', 'Laporan Keuangan', 1, null, ['keuangan.laba']], ['presensi', 'Laporan Presensi', 1]] },
