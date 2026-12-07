@@ -1,8 +1,8 @@
 // Jualan Online: Katalog Online (memilih produk yang tampil di website, foto, deskripsi).
 // Obat keras/OKT/psikotropika/narkotika & wajib resep tidak bisa ditampilkan (dijaga server: boleh_online).
-import { rute, sb, bisa, ambilRef } from '../inti.js?v=1.30.0';
-import { ikon } from '../menu.js?v=1.30.0';
-import { esc, angka, rupiah, toast, modal, pesanGalat, judulHalaman } from '../ui.js?v=1.30.0';
+import { rute, sb, bisa, ambilRef } from '../inti.js?v=1.31.0';
+import { ikon } from '../menu.js?v=1.31.0';
+import { esc, angka, rupiah, toast, modal, pesanGalat, judulHalaman } from '../ui.js?v=1.31.0';
 
 const PER = 50;
 const FILTER = [['belum', 'Belum tampil'], ['tampil', 'Sudah tampil'], ['dilarang', 'Tidak boleh online'], ['semua', 'Semua']];
@@ -240,6 +240,37 @@ rute('online/pengaturan', async el => {
       maps: f.maps.value.trim(), layanan: f.layanan.value.split('\n').map(x => x.trim()).filter(Boolean), catatan_antar: f.catatan_antar.value.trim() };
     if (p.maps && !/^https:\/\//.test(p.maps)) return toast('Link Maps harus diawali https://', 'galat');
     const { error } = await sb.rpc('simpan_info_toko', { p });
+    if (error) return toast(pesanGalat(error), 'galat');
+    toast('Tersimpan', 'sukses');
+  });
+});
+
+// ===================== Tanya AI (Claude) =====================
+rute('online/ai', async el => {
+  let d;
+  try { const r = await sb.rpc('ai_ringkas'); if (r.error) throw r.error; d = r.data; } catch (e) { el.innerHTML = `<div class="pesan galat">${esc(pesanGalat(e))}</div>`; return; }
+  const c = d.cfg || {}, batas = Number(c.batas_bulanan_rp || 100000), pakai = Number(d.bulan_rp || 0), persen = batas ? Math.min(100, Math.round(pakai / batas * 100)) : 0;
+  const kotak = (l, v, w = '') => `<div class="kartu" style="margin:0;padding:10px 14px;flex:1;min-width:150px"><small style="color:var(--teks-2)">${l}</small><div style="font-size:20px;font-weight:800"><span class="chip ${w}" style="font-size:18px">${v}</span></div></div>`;
+  el.innerHTML = judulHalaman('Tanya AI', 'Jualan Online / Tanya AI') +
+    `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">${kotak('Biaya bulan ini', rupiah(pakai), persen >= 90 ? 'merah' : persen >= 70 ? 'oranye' : 'hijau')}${kotak('Terpakai dari batas', persen + '%')}${kotak('Pertanyaan bulan ini', angka(d.bulan_tanya))}${kotak('Pertanyaan hari ini', angka(d.hari_tanya))}</div>
+    <form class="kartu" data-f onsubmit="return false"><h3 style="margin-top:0">Pengaturan</h3>
+      <label class="cek"><input type="checkbox" name="aktif" ${c.aktif ? 'checked' : ''}> <b>Tanya Asisten aktif</b> di website (tampil bila website juga aktif)</label>
+      <div class="form-grid" style="margin-top:10px">
+        <label class="isian"><span>Batas biaya per bulan (Rp)</span><input type="number" name="batas_bulanan_rp" min="0" max="2000000" step="1000" value="${batas}"></label>
+        <label class="isian"><span>Maks. pertanyaan per pengunjung per hari</span><input type="number" name="per_pengunjung_harian" min="1" max="100" value="${Number(c.per_pengunjung_harian || 15)}"></label>
+        <label class="isian"><span>Maks. pertanyaan per hari (semua)</span><input type="number" name="per_hari" min="1" max="10000" value="${Number(c.per_hari || 800)}"></label>
+        <label class="isian"><span>Kurs US$ → Rp</span><input type="number" name="kurs" min="10000" max="30000" value="${Number(c.kurs || 16500)}"></label>
+      </div>
+      <p style="color:var(--teks-2);margin:8px 0 0">Model: Claude Haiku 5.5. Bila batas bulanan tercapai, chat otomatis berhenti dan pengunjung diarahkan ke WhatsApp. Biaya dihitung dari jumlah token yang dilaporkan Claude.</p>
+      ${bisa('online.ai') ? '<div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="tombol" data-simpan>Simpan</button></div>' : ''}</form>
+    <div class="kartu"><h3 style="margin-top:0">50 pertanyaan terakhir</h3><p style="color:var(--teks-2);margin:0 0 10px">Untuk evaluasi jawaban. Bila ada jawaban yang keliru, catat dan sampaikan agar aturannya diperbaiki. Riwayat disimpan 180 hari.</p>
+      <div class="bungkus-tabel"><table class="tabel kartu-hp"><thead><tr><th>Waktu</th><th>Pertanyaan</th><th>Jawaban</th><th class="angka">Biaya</th></tr></thead><tbody>
+      ${(d.terakhir || []).length ? d.terakhir.map(x => `<tr><td data-label="Waktu">${jamTgl(x.waktu)}${x.status !== 'ok' ? `<br><span class="chip oranye">${esc(x.status)}</span>` : ''}</td><td data-label="Pertanyaan">${esc(x.pertanyaan || '')}</td>
+        <td data-label="Jawaban" style="white-space:pre-line;max-width:460px">${esc(x.jawaban || '')}</td><td data-label="Biaya" class="angka">Rp ${angka(x.biaya_rp)}</td></tr>`).join('') : '<tr><td class="kosong" colspan="4">Belum ada pertanyaan.</td></tr>'}</tbody></table></div></div>`;
+  el.querySelector('[data-simpan]')?.addEventListener('click', async () => {
+    const f = el.querySelector('[data-f]');
+    const p = { aktif: f.aktif.checked, batas_bulanan_rp: Number(f.batas_bulanan_rp.value), per_pengunjung_harian: Number(f.per_pengunjung_harian.value), per_hari: Number(f.per_hari.value), kurs: Number(f.kurs.value) };
+    const { error } = await sb.rpc('simpan_ai', { p });
     if (error) return toast(pesanGalat(error), 'galat');
     toast('Tersimpan', 'sukses');
   });
