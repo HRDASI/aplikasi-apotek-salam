@@ -1,4 +1,4 @@
-import { SUPABASE_URL, SUPABASE_KEY, UJI } from './config.js?v=1.29.0';
+import { SUPABASE_URL, SUPABASE_KEY, UJI } from './config.js?v=1.30.0';
 
 // ---------- Koneksi ----------
 // putus = server tidak terjangkau DAN perangkat ini siap offline (perangkat biasa tetap seperti semula)
@@ -46,7 +46,7 @@ export const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
 
 if (UJI) { const p = document.createElement('div'); p.className = 'pita-uji'; p.textContent = 'DATA UJI · transaksi di sini tidak berlaku'; document.body.append(p); }
 export const DOMAIN_AKUN = '@apoteksalam.app';
-export const VERSI = '1.29.0';
+export const VERSI = '1.30.0';
 
 // Status sesi aplikasi
 export const S = { pengguna: null, peran: null, outlet: null, akses: [] };
@@ -89,7 +89,7 @@ export async function ambilSemua(buat, maks = 20000) {
   return hasil;
 }
 export async function muatSesi() {
-  const off = await import('./offline.js?v=1.29.0');
+  const off = await import('./offline.js?v=1.30.0');
   if (KONEKSI.putus) S.sesi = off.bacaSesi();
   else {
     const { data, error } = await sb.rpc('sesi_aktif');
