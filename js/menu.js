@@ -57,7 +57,7 @@ export const MENU = [
   { k: 'pelayanan', t: 'Pelayanan Apotek', i: 'pelayanan', anak: [
     ['penerimaan_resep', 'Penerimaan Resep', 1], ['penebusan_resep', 'Penebusan Resep', 1, ['penjualan.kasir']], ['racikan', 'Template Racikan', 1],
     ['swamedikasi', 'Swamedikasi', 1], ['hpc', 'Home Pharmacy Care', 1], ['pio', 'Pel. Informasi Obat', 1],
-    ['meso', 'MESO', 1], ['catatan', 'Catatan Pengobatan', 1], ['konseling', 'Konseling', 1]] },
+    ['meso', 'MESO', 1], ['catatan', 'Catatan Pengobatan', 1], ['konseling', 'Konseling', 1], ['ai', 'Asisten Apoteker AI', 1]] },
   { k: 'persediaan', t: 'Persediaan', i: 'persediaan', anak: [
     ['produk', 'Daftar Produk', 1, ['persediaan.lihat']], ['peringatan', 'Peringatan Stok', 1, ['persediaan.lihat']], ['defecta', 'Defecta', 1], ['kedaluwarsa', 'Stok Kedaluwarsa', 1],
     ['opname', 'Stok Opname', 1], ['penyesuaian', 'Penyesuaian Stok', 1], ['perpindahan', 'Perpindahan Stok', 1]] },
