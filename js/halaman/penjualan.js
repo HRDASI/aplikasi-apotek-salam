@@ -1,17 +1,17 @@
 // Penjualan: Kasir (dengan sesi), Pesanan, Daftar, Retur, Tertolak, QRIS, Riwayat Sesi, cetak struk.
-import { rute, sb, S, bisa, lihatNominal, ambilRef, ambilSemua, muatSesi, KONEKSI, HOOK, atauOffline, putusJaringan } from '../inti.js?v=1.29.0';
-import * as OFF from '../offline.js?v=1.29.0';
-import { ikon } from '../menu.js?v=1.29.0';
-import { esc, angka, rupiah, tanggal, waktu, toast, modal, konfirmasi, pesanGalat, judulHalaman, unduhCSV, bacaForm } from '../ui.js?v=1.29.0';
-import { pasangCariProduk, infoProduk, chipStatus } from '../dokumen.js?v=1.29.0';
-import { halamanCrud } from '../crud.js?v=1.29.0';
-import { ambilKonfig } from './pengaturan.js?v=1.29.0';
-import { cetakStrukHtml, bacaPrinter } from '../cetak.js?v=1.29.0';
-import { UJI } from '../config.js?v=1.29.0';
-import { isiNota, teksNota } from '../struk.js?v=1.29.0';
-import { ambilResep, cetakEtiket } from './pelayanan.js?v=1.29.0';
-import { bukaRetur, polaNota } from './retur.js?v=1.29.0';
-import { barcodeHtml } from '../label.js?v=1.29.0';
+import { rute, sb, S, bisa, lihatNominal, ambilRef, ambilSemua, muatSesi, KONEKSI, HOOK, atauOffline, putusJaringan } from '../inti.js?v=1.30.0';
+import * as OFF from '../offline.js?v=1.30.0';
+import { ikon } from '../menu.js?v=1.30.0';
+import { esc, angka, rupiah, tanggal, waktu, toast, modal, konfirmasi, pesanGalat, judulHalaman, unduhCSV, bacaForm } from '../ui.js?v=1.30.0';
+import { pasangCariProduk, infoProduk, chipStatus } from '../dokumen.js?v=1.30.0';
+import { halamanCrud } from '../crud.js?v=1.30.0';
+import { ambilKonfig } from './pengaturan.js?v=1.30.0';
+import { cetakStrukHtml, bacaPrinter } from '../cetak.js?v=1.30.0';
+import { UJI } from '../config.js?v=1.30.0';
+import { isiNota, teksNota } from '../struk.js?v=1.30.0';
+import { ambilResep, cetakEtiket } from './pelayanan.js?v=1.30.0';
+import { bukaRetur, polaNota } from './retur.js?v=1.30.0';
+import { barcodeHtml } from '../label.js?v=1.30.0';
 
 const hariIni = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 const awalBulan = () => hariIni().slice(0, 8) + '01';
@@ -161,6 +161,18 @@ rute('penjualan/kasir', async el => {
     K.items = d.items.map(i => ({ produk_id: i.produk_id, nama: info[i.produk_id]?.nama, golongan: info[i.produk_id]?.golongan, satuan_id: i.satuan_id || info[i.produk_id]?.satuan_id,
       satuanDasar: info[i.produk_id]?.satuan_id, satuanOpsi: info[i.produk_id]?.satuanOpsi, qty: i.qty, diskon_persen: 0, resep: true }));
   }
+  // pesanan dari website (Jualan Online → Pesanan Online)
+  const ok = sessionStorage.getItem('online-ke-kasir');
+  if (ok) {
+    sessionStorage.removeItem('online-ke-kasir');
+    const d = JSON.parse(ok);
+    K = kosongkan();
+    K.online = { id: d.id, no: d.no };
+    K.header.nama_pemesan = d.nama;
+    const info = await infoProduk(d.items.map(i => i.produk_id));
+    K.items = d.items.filter(i => info[i.produk_id]).map(i => ({ produk_id: i.produk_id, nama: info[i.produk_id].nama, golongan: info[i.produk_id].golongan, satuan_id: info[i.produk_id].satuan_id,
+      satuanDasar: info[i.produk_id].satuan_id, satuanOpsi: info[i.produk_id].satuanOpsi, qty: i.qty, diskon_persen: 0 }));
+  }
   if (!S.sesi) { bukaSesiForm(el, () => tampilKasir(el)); return 'Kasir'; }
   await tampilKasir(el);
   return 'Kasir';
@@ -188,6 +200,7 @@ async function tampilKasir(induk) {
       <div style="display:flex;gap:8px;margin:10px 0"><div style="flex:1"><input class="input input-besar" data-cari placeholder="Cari nama, kode, atau keluhan; atau scan barcode (F2)"></div>
         ${bundel?.length ? `<select class="input" style="width:auto" data-paket><option value="">+ Paket</option>${bundel.map(b => `<option value="${b.id}">${esc(b.nama)} · ${rupiah(b.harga)}</option>`).join('')}</select>` : ''}</div>
       ${K.resep ? `<p class="pesan info" style="margin:0 0 8px">Menebus resep <b>${esc(K.resep.no)}</b> a.n. ${esc(K.resep.pasien)}${K.resep.racikan_ditebus ? ` · ${K.resep.racikan_ditebus} racikan` : ''}${K.resep.etiket ? ' · etiket dicetak setelah bayar' : ''}. <a href="#" data-lepas-resep>Lepas</a></p>` : ''}
+      ${K.online ? `<p class="pesan info" style="margin:0 0 8px">Pesanan online <b>${esc(K.online.no)}</b>${K.header.nama_pemesan ? ' atas nama ' + esc(K.header.nama_pemesan) : ''}. Setelah dibayar, pesanan otomatis ditandai selesai. <a href="#" data-lepas-online>Lepas</a></p>` : ''}
       ${K.pesanan_id ? `<p class="pesan info" style="margin:0 0 8px">Mengerjakan pesanan <b>${esc(K.pesanan_no || '')}</b>${K.header.nama_pemesan ? ' atas nama ' + esc(K.header.nama_pemesan) : ''}. <a href="#" data-lepas-pesanan>Lepas</a></p>` : ''}
       <div class="bungkus-tabel"><table class="tabel tabel-kasir"><thead><tr><th>Produk</th><th>Satuan</th><th class="angka">Jumlah</th><th class="angka">Harga</th><th class="angka">Disk %</th><th class="angka">Subtotal</th><th></th></tr></thead><tbody data-keranjang></tbody></table></div>
     </div>
@@ -305,6 +318,7 @@ async function tampilKasir(induk) {
     if (b.hasAttribute('data-printer')) aturPrinter();
     if (b.hasAttribute('data-hapus-pelanggan')) { e.preventDefault(); K.pelanggan = null; K.header.poin_dipakai = 0; tampilKasir_(); }
     if (b.hasAttribute('data-lepas-resep')) { e.preventDefault(); K = kosongkan(); tampilKasir_(); }
+    if (b.hasAttribute('data-lepas-online')) { e.preventDefault(); K.online = null; tampilKasir_(); }
     if (b.hasAttribute('data-lepas-pesanan')) { e.preventDefault(); K.pesanan_id = null; K.pesanan_no = null; tampilKasir_(); }
   });
 
@@ -383,8 +397,10 @@ async function tampilKasir(induk) {
           return OFF.jualL(uuid, p, hl, byr, byr.reduce((a, b) => a + b.jumlah, 0) - hl.total);
         });
         if (!data.offline) OFF.sinkron();
-        const resepTadi = K.resep, pelTadi = K.pelanggan;
+        const resepTadi = K.resep, pelTadi = K.pelanggan, onlineTadi = K.online;
         K = kosongkan();
+        if (onlineTadi && data.id && !data.offline) sb.rpc('ubah_pesanan_online', { p_id: onlineTadi.id, p_status: 'selesai', p_alasan: null, p_penjualan: data.id })
+          .then(({ error }) => toast(error ? 'Pesanan online ' + onlineTadi.no + ' belum ditandai selesai: ' + pesanGalat(error) : 'Pesanan online ' + onlineTadi.no + ' selesai', error ? 'galat' : 'sukses'));
         tampilKasir_();
         selesaiBayar(data, k, resepTadi, pelTadi);
       } }] });
