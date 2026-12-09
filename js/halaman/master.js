@@ -1,8 +1,8 @@
 // Master Data, Kontak, Multi Outlet, Metode Pembayaran: memakai halamanCrud.
-import { rute, sb, ambilRef } from '../inti.js?v=1.35.0';
-import { halamanCrud } from '../crud.js?v=1.35.0';
-import { esc, rupiah, angka, toast } from '../ui.js?v=1.35.0';
-import { bukaKartu } from './member.js?v=1.35.0';
+import { rute, sb, ambilRef } from '../inti.js?v=1.37.0';
+import { halamanCrud } from '../crud.js?v=1.37.0';
+import { esc, rupiah, angka, toast } from '../ui.js?v=1.37.0';
+import { bukaKartu } from './member.js?v=1.37.0';
 
 export const GOLONGAN = [
   ['bebas', 'Obat Bebas'], ['bebas_terbatas', 'Obat Bebas Terbatas'], ['keras', 'Obat Keras (K)'], ['okt', 'OKT'],
@@ -90,12 +90,15 @@ const kolomProduk = [
     tampil: r => Number(r.harga_beli) > 0 ? rupiah(r.harga_beli) : '<span class="chip oranye" title="Harga beli belum diisi">Rp 0</span>',
     saring: { cepat: [['Masih Rp 0', { min: 0, max: 0 }], ['Sudah diisi', { min: 0.01 }]] } },
   { f: 'margin_jual', label: 'Margin Jual (%)', tipe: 'persen', daftar: false, min: 0,
-    bantu: 'Isi untuk menghitung harga jual otomatis: harga beli × (1 + margin), dibulatkan naik ke Rp 500. Bila harga beli naik dari faktur, harga jual ikut naik.' },
+    bantu: 'Isi untuk menghitung harga jual otomatis: harga beli × (1 + margin), dibulatkan naik ke Rp 500. Bila harga beli naik dari faktur, muncul usulan harga jual yang harus disetujui Purchase / Pemilik.' },
   { f: 'harga_jual', label: 'Harga Jual', tipe: 'uang', min: 0, wajib: true },
   { f: 'margin_aktual', label: 'Margin', tipe: 'persen', form: false, tampil: tampilMargin,
     saring: { kosongF: 'margin_jual', labelKosong: 'Margin belum disetel', cepat: [['Minus / < 10%', { max: 9.99 }], ['10–20%', { min: 10, max: 20 }], ['> 20%', { min: 20.01 }], ['Belum disetel', { kosong: true }]] } },
   { f: 'stok_min', label: 'Stok Minimum', tipe: 'angka', min: 0, daftar: false },
   { f: 'stok_maks', label: 'Stok Maksimum', tipe: 'angka', min: 0, daftar: false },
+  { f: 'blok_jual', label: 'Diblok dari penjualan', tipe: 'pilih', daftar: false,
+    opsi: [['Ditarik BPOM (recall)', 'Ditarik BPOM (recall)'], ['Izin edar habis', 'Izin edar habis'], ['Rusak / tidak layak jual', 'Rusak / tidak layak jual'], ['Lainnya', 'Lainnya']],
+    bantu: 'Kosongkan bila boleh dijual. Bila dipilih, kasir menolak produk ini (SOP Produk Tidak Bisa Dijual).' },
   { f: 'wajib_resep', label: 'Wajib resep dokter', tipe: 'bool', daftar: false },
   { f: 'obat_rutin', label: 'Obat rutin (untuk pengingat CRM)', tipe: 'bool', daftar: false },
   { f: 'pakai_per_hari', label: 'Pemakaian per hari (satuan dasar)', tipe: 'angka', min: 0, daftar: false, bantu: 'Untuk obat rutin, mis. 1 tablet/hari. Dipakai memperkirakan kapan obat pelanggan habis.' },
