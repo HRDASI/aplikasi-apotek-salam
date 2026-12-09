@@ -1,8 +1,8 @@
 // Mode offline: salinan data di perangkat (IndexedDB), antrean transaksi, masuk offline, dan sinkron otomatis.
 // Hanya aktif di perangkat yang sudah ditandai Pemilik. Antrean tidak pernah dihapus sebelum server menjawab "tercatat".
-import { UJI } from './config.js?v=1.32.2';
-import { sb, S, KONEKSI, cekServer, ambilSemua, HOOK } from './inti.js?v=1.32.2';
-import { toast } from './ui.js?v=1.32.2';
+import { UJI } from './config.js?v=1.32.3';
+import { sb, S, KONEKSI, cekServer, ambilSemua, HOOK } from './inti.js?v=1.32.3';
+import { toast } from './ui.js?v=1.32.3';
 
 const AGEN = 'http://localhost:8766';
 const MASA_LOGIN = 3 * 864e5;                 // masuk offline berlaku 3 hari sejak login online terakhir
