@@ -1,8 +1,8 @@
 // Beranda karyawan: sapaan, target, rencana kerja, motivasi, visi-misi-budaya.
-import { sb, S, bisa } from './inti.js?v=1.41.2';
-import { ikon } from './menu.js?v=1.41.2';
-import { esc, angka, rupiah, tanggal, toast, pesanGalat } from './ui.js?v=1.41.2';
-import BAWAAN from './beranda-isi.js?v=1.41.2';
+import { sb, S, bisa } from './inti.js?v=1.41.3';
+import { ikon } from './menu.js?v=1.41.3';
+import { esc, angka, rupiah, tanggal, toast, pesanGalat } from './ui.js?v=1.41.3';
+import BAWAAN from './beranda-isi.js?v=1.41.3';
 
 export const isiBeranda = isi => ({ ...BAWAAN, ...(isi || {}), tampil: { ...BAWAAN.tampil, ...(isi?.tampil || {}) } });
 const rpc = async (n, p) => { const { data, error } = await sb.rpc(n, p); if (error) throw error; return data; };
@@ -25,7 +25,7 @@ export async function pasangBeranda(w) {
   const I = isiBeranda(d.isi), kartuNilai = I.nilai || [], mot = (I.motivasi || []).filter(Boolean); let per = baca('beranda-per') || (PER.find(([k]) => d.target.some(t => t.periode === k)) || PER[1])[0], nm = mot.length ? Math.floor(Date.now() / 864e5) % mot.length : 0, tab = 'visi';
   const j = d.jadwal, jadwal = !j ? '' : j.kerja ? `Jadwal hari ini <b>${esc(j.kode)} ${esc(j.masuk || '')}–${esc(j.pulang || '')}</b>` : 'Jadwal hari ini <b>libur</b>';
   w.innerHTML = `<div class="brd">
-    <section class="brd-hero"><div><p class="kecil">${new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p><h2>${waktuSalam()}, ${esc(S.pengguna.nama)} 👋</h2><p>${[S.shift?.id ? `Shift <b data-info-shift>${esc(S.shift.nama)}</b>` : '', jadwal].filter(Boolean).join(' · ') || 'Semoga harimu menyenangkan.'}</p><p class="motto">${esc(I.motto || '')}</p><div class="brd-aksi">${bisa('penjualan.kasir') ? `<a class="tombol brd-mulai" href="#/penjualan/kasir">${ikon('kasir')} Mulai Kasir</a>` : ''}<a class="tombol kedua" href="#/pengguna/jadwal">Jadwal</a><a class="tombol kedua" href="#/panduan">Panduan</a></div></div><img src="img/lamlam.png" alt="Si Lamlam" width="150" height="150"></section>
+    <section class="brd-hero"><div><p class="kecil">${new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p><h2>${waktuSalam()}, ${esc(S.pengguna.nama)} 👋</h2><p class="sesi">${[S.shift?.id ? `Shift <b data-info-shift>${esc(S.shift.nama)}</b>` : '', jadwal].filter(Boolean).join(' · ') || 'Semoga harimu menyenangkan.'}</p><p class="motto">${esc(I.motto || '').replace(/,\s*/, ',<br> ')}</p><div class="brd-aksi">${bisa('penjualan.kasir') ? `<a class="tombol brd-mulai" href="#/penjualan/kasir">${ikon('kasir')} Mulai Kasir</a>` : ''}<a class="tombol kedua" href="#/pengguna/jadwal">Jadwal</a><a class="tombol kedua" href="#/panduan">Panduan</a></div></div><img src="img/lamlam.png" alt="Si Lamlam" width="150" height="150"></section>
     <div class="brd-grid"><section class="kartu ${I.tampil.target ? '' : 'sembunyi'}" data-target></section><section class="kartu ${I.tampil.rencana ? '' : 'sembunyi'}" data-rencana></section></div>
     <section class="brd-mot ${I.tampil.motivasi && mot.length ? '' : 'sembunyi'}" data-mot></section>
     <section class="kartu ${I.tampil.budaya ? '' : 'sembunyi'}" data-budaya></section></div>`;
