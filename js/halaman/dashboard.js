@@ -1,12 +1,12 @@
 // Dashboard: umum, penjualan, pembelian, persediaan, keuangan, karyawan.
-import { rute, S, bisa } from '../inti.js?v=1.40.0';
-import { ikon } from '../menu.js?v=1.40.0';
-import { esc, angka, rupiah, tanggal, toast, modal, pesanGalat, judulHalaman } from '../ui.js?v=1.40.0';
-import { rpc, hariIni, geserHari, barPeriode, tabelHtml, grafikBatang, grafikGaris, isiHari, unduhTabel } from '../tabel.js?v=1.40.0';
-import { GOLONGAN } from './master.js?v=1.40.0';
-import { labaRugi } from './akuntansi.js?v=1.40.0';
-import { ambilKonfig } from './pengaturan.js?v=1.40.0';
-import { AKSES, blokKas, blokSdm, blokBelanja, klikBelanja } from './monitor.js?v=1.40.0';
+import { rute, S, bisa } from '../inti.js?v=1.41.0';
+import { ikon } from '../menu.js?v=1.41.0';
+import { esc, angka, rupiah, tanggal, toast, modal, pesanGalat, judulHalaman } from '../ui.js?v=1.41.0';
+import { rpc, hariIni, geserHari, barPeriode, tabelHtml, grafikBatang, grafikGaris, isiHari, unduhTabel } from '../tabel.js?v=1.41.0';
+import { GOLONGAN } from './master.js?v=1.41.0';
+import { labaRugi } from './akuntansi.js?v=1.41.0';
+import { ambilKonfig } from './pengaturan.js?v=1.41.0';
+import { AKSES, blokKas, blokSdm, blokBelanja, klikBelanja } from './monitor.js?v=1.41.0';
 
 const laba = () => bisa('keuangan.laba'), jml = (a, f) => (a || []).reduce((x, r) => x + Number(r[f] || 0), 0), aman = p => p.catch(() => null);
 const namaGol = g => (GOLONGAN.find(x => x[0] === g) || [, g])[1], NAMA = { hari: 'Hari ini', pekan: 'Pekan ini', bulan: 'Bulan ini', tahun: 'Tahun ini' }, LALU = { hari: 'Kemarin', pekan: 'Pekan lalu', bulan: 'Bulan lalu', tahun: 'Tahun lalu' };
@@ -74,7 +74,8 @@ dashboard('penjualan', 'Dashboard Penjualan', async (p, { g, st }) => {
 // ---------- Pembelian ----------
 dashboard('pembelian', 'Dashboard Pembelian', async (p, { g }) => {
   const [t, d, l, sp, pr] = await Promise.all([rpc('dash_tumbuh', { p_jenis: 'beli', p_outlet: p.p_outlet }), pb(p, 'hari'), pb(lalu(p), 'hari'), rpc('dash_pbf', { p_dari: p.p_dari, p_sampai: p.p_sampai, p_outlet: p.p_outlet }), pb(p, 'produk')]);
-  const o = jml(d, 'netto'), tot = sp.reduce((a, r) => a + Math.max(0, Number(r.netto)), 0), mb = await aman(rpc('dash_belanja', { p_outlet: p.p_outlet }));
+  const o = jml(d, 'netto'), tot = sp.reduce((a, r) => a + Math.max(0, Number(r.netto)), 0), [mb, df] = await Promise.all([aman(rpc('dash_belanja', { p_outlet: p.p_outlet })), aman(rpc('dash_defecta', { p_outlet: p.p_outlet }))]);
+  if (mb) mb.defecta = df;
   return (mb ? bagian('Monitor belanja (bulan berjalan)', blokBelanja(mb, g)) : '') + bagian('Pertumbuhan pembelian', tumbuh(t, 'netto')) + grid(kartu('Pembelian per bulan, 13 bulan', g(bulanan(t, 'netto'))), kartu('Pembelian harian', g(garis(p, d, 'netto'))))
     + baris([kotak('Pembelian bersih', rupiah(o), panah(persen(o, jml(l, 'netto')))), kotak('Faktur', angka(jml(d, 'faktur'))), kotak('PPN', rupiah(jml(d, 'ppn'))), kotak('Retur', rupiah(jml(d, 'retur'))), kotak('PBF dipakai', angka(sp.filter(r => r.faktur > 0).length))])
     + bagian('Belanja per PBF', `<section class="kartu blok">${tabelHtml([{ l: 'PBF', n: r => r.label, h: r => `<span><b>${esc(r.label)}</b>${r.program ? ` <a class="chip oranye" href="#/pembelian/program">${angka(r.program)} program</a>` : ''}</span>` }, { l: 'Faktur', n: r => r.faktur, t: 'angka', jml: true }, { l: 'Belanja bersih', n: r => r.netto, t: 'uang', jml: true }, { l: 'Porsi', n: r => tot ? Math.round(Math.max(0, r.netto) / tot * 1000) / 10 : 0, t: 'persen', h: r => `<span class="bar-kpi" style="width:70px"><i style="width:${tot ? Math.max(0, r.netto) / tot * 100 : 0}%"></i></span> ${angka(tot ? Math.round(Math.max(0, r.netto) / tot * 1000) / 10 : 0)}%` }, { l: 'Periode lalu', n: r => r.lalu, t: 'uang', jml: true }, { l: 'Perubahan', n: r => persen(Number(r.netto), Number(r.lalu)), h: r => panah(Number(r.lalu) ? persen(Number(r.netto), Number(r.lalu)) : null) }, ...(sp.some(r => r.utang !== null) ? [{ l: 'Sisa utang', n: r => r.utang, t: 'uang', jml: true }] : [])], sp, { kosong: 'Belum ada pembelian.' })}</section>`)
@@ -94,7 +95,7 @@ dashboard('persediaan', 'Dashboard Persediaan', async (p, { g }) => {
   if (e.target.closest('[data-rencana]')) {
     const id = new Set([...document.querySelectorAll('[data-pesan]:checked')].map(x => Number(x.dataset.pesan))), a = tipisAkhir.filter(r => id.has(r.produk_id));
     if (!a.length) return toast('Pilih produk dulu', 'galat');
-    import('./persediaan.js?v=1.40.0').then(m => m.kirimRencana(a.map(r => ({ produk_id: r.produk_id, qty: Number(r.saran) })))).catch(x => toast(pesanGalat(x), 'galat'));
+    import('./persediaan.js?v=1.41.0').then(m => m.kirimRencana(a.map(r => ({ produk_id: r.produk_id, qty: Number(r.saran) })))).catch(x => toast(pesanGalat(x), 'galat'));
   }
 } });
 
@@ -134,7 +135,7 @@ export async function dataLama(selesai) {
   modal({ judul: 'Total bulanan dari Apotek Digital', ukuran: 'besar', isi: `<p style="margin-top:0">Hanya untuk pembanding dashboard dan <b>tidak masuk pembukuan</b>. Dipakai untuk hari sebelum transaksi pertama di aplikasi ini${d.mulai <= hariIni() ? ` (${tanggal(d.mulai)})` : ''}. Bulan terpotong dibagi rata per hari dan ditandai perkiraan.</p><p class="dsb-ket">Bisa tempel dari Excel: urutan kolom Penjualan, Laba, Transaksi, Pembelian; mulai dari kotak yang dipilih. Kosongkan Penjualan untuk menghapus bulan.</p><div class="bungkus-tabel"><table class="tabel"><thead><tr><th>Bulan</th><th>Penjualan bersih</th><th>Laba kotor</th><th>Transaksi</th><th>Pembelian</th></tr></thead><tbody>${bulan.map(b => `<tr><td><b>${esc(bln(b))}</b></td>${['netto', 'laba', 'trx', 'beli'].map(f => `<td>${inp(b, f)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`,
     saatBuka: el => el.addEventListener('paste', e => { const t = e.target.closest('[data-b]'), x = e.clipboardData?.getData('text') || ''; if (!t || !/[\t\n]/.test(x.trim())) return; e.preventDefault(); const F = ['netto', 'laba', 'trx', 'beli'], b0 = bulan.indexOf(t.dataset.b), f0 = F.indexOf(t.dataset.f); x.trimEnd().split(/\r?\n/).forEach((r, i) => r.split('\t').forEach((v, j) => { const s = el.querySelector(`[data-b="${bulan[b0 + i]}"][data-f="${F[f0 + j]}"]`); if (s) s.value = v.trim(); })); }),
     tombol: [{ teks: 'Batal', kelas: 'kedua' }, { teks: 'Simpan', aksi: async el => {
-      const { bacaAngka } = await import('./impor.js?v=1.40.0'), hasil = []; for (const b of bulan) { const r = { bulan: b }; for (const f of ['netto', 'laba', 'trx', 'beli']) { const s = el.querySelector(`[data-b="${b}"][data-f="${f}"]`).value.trim(); if (!s) { r[f] = ''; continue; } const n = bacaAngka(s); if (Number.isNaN(n) || n === null || (n < 0 && f !== 'laba')) { toast(`Angka tidak valid pada ${bln(b)}: ${s}`, 'galat'); return false; } r[f] = n; } if (r.netto === '' && !m[b]) { if (r.laba !== '' || r.trx !== '' || r.beli !== '') { toast(`Isi Penjualan untuk ${bln(b)}`, 'galat'); return false; } continue; } hasil.push(r); }
+      const { bacaAngka } = await import('./impor.js?v=1.41.0'), hasil = []; for (const b of bulan) { const r = { bulan: b }; for (const f of ['netto', 'laba', 'trx', 'beli']) { const s = el.querySelector(`[data-b="${b}"][data-f="${f}"]`).value.trim(); if (!s) { r[f] = ''; continue; } const n = bacaAngka(s); if (Number.isNaN(n) || n === null || (n < 0 && f !== 'laba')) { toast(`Angka tidak valid pada ${bln(b)}: ${s}`, 'galat'); return false; } r[f] = n; } if (r.netto === '' && !m[b]) { if (r.laba !== '' || r.trx !== '' || r.beli !== '') { toast(`Isi Penjualan untuk ${bln(b)}`, 'galat'); return false; } continue; } hasil.push(r); }
       const n = await rpc('simpan_penjualan_lama', { p: hasil }); toast(`${n} bulan disimpan`, 'sukses'); selesai?.();
     } }] });
 }
