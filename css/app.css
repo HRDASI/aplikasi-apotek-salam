@@ -892,3 +892,17 @@ tr.bisa-klik { cursor: pointer; }
 @media (max-width: 900px) { .dfk-tombol { margin-left: 0; width: 100%; } .dfk-tombol .tombol { flex: 1; } .dfk-tab { width: 100%; } .dfk-tab button { flex: 1; } }
 /* Tablet mendatar: beranda target & rencana kerja bertumpuk bila layar sempit */
 @media (min-width: 901px) and (max-width: 1180px) { body:not(.sidebar-ciut) .brd-grid { grid-template-columns: 1fr; } }
+
+/* Kartu sapaan HP/tablet: tiap bagian satu baris, motto 2 baris, Lamlam di kanan */
+@media (min-width: 901px) { .brd-hero .motto br { display: none; } }
+@media (max-width: 900px) {
+  .brd-hero { display: block; padding: 16px 16px 16px; }
+  .brd-hero .kecil, .brd-hero h2, .brd-hero .sesi { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brd-hero h2 { font-size: 19px; margin: 2px 0 8px; }
+  .brd-hero .sesi, .brd-hero .motto { padding-right: 84px; }
+  .brd-hero .motto { font-size: 14px; line-height: 1.4; margin-bottom: 12px; }
+  .brd-hero > img { position: absolute; right: 12px; top: 74px; width: 70px; margin: 0; }
+  .brd-aksi { flex-wrap: nowrap; gap: 6px; }
+  .brd-aksi .tombol { padding: 9px 12px; font-size: 14px; white-space: nowrap; }
+  .brd-aksi .brd-mulai { width: auto; flex: 1; }
+}
