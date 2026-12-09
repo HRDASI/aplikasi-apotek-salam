@@ -640,6 +640,14 @@ body.fokus-kasir .kasir-kiri { min-height: calc(100vh - 110px); }
 .selisih-baris .lebih { color: #b35c00; font-size: 17px; white-space: nowrap; }
 .tabel .baris-qris td { background: #f2fbfa; }
 @media (max-width: 900px) { .selisih-baris { grid-template-columns: 1fr auto; } .selisih-baris button { grid-column: 1 / -1; } .kb-dua { grid-template-columns: 1fr; } }
+.usulan-harga .usulan-ket { margin: 0 0 6px; color: var(--teks-2); font-size: 13px; }
+.usulan-baris { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--garis); }
+.usulan-baris small { display: block; color: var(--teks-2); }
+.usulan-harga-angka { text-align: right; white-space: nowrap; }
+.usulan-harga-angka small { display: block; color: var(--teks-2); }
+.usulan-harga-angka b { color: var(--hijau-tua, #0a7a55); font-size: 16px; }
+.usulan-tombol { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+@media (max-width: 900px) { .usulan-baris { grid-template-columns: 1fr auto; } .usulan-tombol, .usulan-baris > .chip { grid-column: 1 / -1; justify-content: flex-start; justify-self: start; } }
 .kb-dua [data-h=voucher_kode]::placeholder { text-transform: none; font-weight: 600; letter-spacing: 0; }
 
 /* Filter & urut per kolom (v1.35) */
