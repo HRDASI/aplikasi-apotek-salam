@@ -1,17 +1,17 @@
 // Penjualan: Kasir (dengan sesi), Pesanan, Daftar, Retur, Tertolak, QRIS, Riwayat Sesi, cetak struk.
-import { rute, sb, S, bisa, lihatNominal, ambilRef, ambilSemua, muatSesi, KONEKSI, HOOK, atauOffline, putusJaringan } from '../inti.js?v=1.33.0';
-import * as OFF from '../offline.js?v=1.33.0';
-import { ikon } from '../menu.js?v=1.33.0';
-import { esc, angka, rupiah, tanggal, waktu, toast, modal, konfirmasi, pesanGalat, judulHalaman, unduhCSV, bacaForm } from '../ui.js?v=1.33.0';
-import { pasangCariProduk, infoProduk, chipStatus } from '../dokumen.js?v=1.33.0';
-import { halamanCrud } from '../crud.js?v=1.33.0';
-import { ambilKonfig } from './pengaturan.js?v=1.33.0';
-import { cetakStrukHtml, bacaPrinter } from '../cetak.js?v=1.33.0';
-import { UJI } from '../config.js?v=1.33.0';
-import { isiNota, teksNota } from '../struk.js?v=1.33.0';
-import { ambilResep, cetakEtiket } from './pelayanan.js?v=1.33.0';
-import { bukaRetur, polaNota } from './retur.js?v=1.33.0';
-import { barcodeHtml } from '../label.js?v=1.33.0';
+import { rute, sb, S, bisa, lihatNominal, ambilRef, ambilSemua, muatSesi, KONEKSI, HOOK, atauOffline, putusJaringan } from '../inti.js?v=1.34.0';
+import * as OFF from '../offline.js?v=1.34.0';
+import { ikon } from '../menu.js?v=1.34.0';
+import { esc, angka, rupiah, tanggal, waktu, toast, modal, konfirmasi, pesanGalat, judulHalaman, unduhCSV, bacaForm } from '../ui.js?v=1.34.0';
+import { pasangCariProduk, infoProduk, chipStatus } from '../dokumen.js?v=1.34.0';
+import { halamanCrud } from '../crud.js?v=1.34.0';
+import { ambilKonfig } from './pengaturan.js?v=1.34.0';
+import { cetakStrukHtml, bacaPrinter } from '../cetak.js?v=1.34.0';
+import { UJI } from '../config.js?v=1.34.0';
+import { isiNota, teksNota } from '../struk.js?v=1.34.0';
+import { ambilResep, cetakEtiket } from './pelayanan.js?v=1.34.0';
+import { bukaRetur, polaNota } from './retur.js?v=1.34.0';
+import { barcodeHtml } from '../label.js?v=1.34.0';
 
 const hariIni = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 const awalBulan = () => hariIni().slice(0, 8) + '01';
@@ -37,14 +37,19 @@ function bukaSesiForm(el, selesai) {
   setTimeout(() => f.kas.select(), 50);
 }
 
+// QRIS per sesi: jumlah nota + total, tampil juga untuk kasir supaya bisa dicocokkan dengan notifikasi dana masuk
+const barisQris = r => r.qris_jml === undefined ? '' : `<tr class="baris-qris"><td>Transaksi QRIS</td><td class="angka"><b>${angka(r.qris_jml)} nota · ${rupiah(r.qris_total)}</b></td></tr>`;
+const cetakQris = r => r.qris_jml === undefined ? '' : baris('QRIS', `${angka(r.qris_jml)} nota · ${rupiah(r.qris_total)}`);
+
 async function tampilRingkasanSesi(s, r) {
   const per = Object.entries(r.per_metode || {});
-  if (r.tertutup || !lihatNominal()) return `<table class="tabel" style="margin-bottom:12px"><tbody><tr><td>Kode sesi</td><td class="angka"><b>${esc(s.kode)}</b></td></tr><tr><td>Kasir</td><td class="angka">${esc(s.pengguna_nama)}${s.shift_nama ? ' · ' + esc(s.shift_nama) : ''}</td></tr><tr><td>Dibuka</td><td class="angka">${waktu(s.dibuka)}</td></tr><tr><td>Jumlah transaksi</td><td class="angka">${r.transaksi}${r.batal ? ` (+${r.batal} batal)` : ''}</td></tr><tr><td>Retur</td><td class="angka">${angka(r.retur_jml)}</td></tr><tr><td>Kas awal</td><td class="angka">${rupiah(r.kas_awal)}</td></tr></tbody></table>`;
+  if (r.tertutup || !lihatNominal()) return `<table class="tabel" style="margin-bottom:12px"><tbody><tr><td>Kode sesi</td><td class="angka"><b>${esc(s.kode)}</b></td></tr><tr><td>Kasir</td><td class="angka">${esc(s.pengguna_nama)}${s.shift_nama ? ' · ' + esc(s.shift_nama) : ''}</td></tr><tr><td>Dibuka</td><td class="angka">${waktu(s.dibuka)}</td></tr><tr><td>Jumlah transaksi</td><td class="angka">${r.transaksi}${r.batal ? ` (+${r.batal} batal)` : ''}</td></tr><tr><td>Retur</td><td class="angka">${angka(r.retur_jml)}</td></tr>${barisQris(r)}<tr><td>Kas awal</td><td class="angka">${rupiah(r.kas_awal)}</td></tr></tbody></table>`;
   return `<table class="tabel" style="margin-bottom:12px"><tbody>
     <tr><td>Kode sesi</td><td class="angka"><b>${esc(s.kode)}</b></td></tr><tr><td>Kasir</td><td class="angka">${esc(s.pengguna_nama)}${s.shift_nama ? ' · ' + esc(s.shift_nama) : ''}</td></tr>
     <tr><td>Dibuka</td><td class="angka">${waktu(s.dibuka)}</td></tr><tr><td>Jumlah transaksi</td><td class="angka">${r.transaksi}${r.batal ? ` (+${r.batal} batal)` : ''}</td></tr>
     <tr><td>Total penjualan</td><td class="angka"><b>${rupiah(r.omzet)}</b></td></tr>
     ${per.map(([m, v]) => `<tr><td style="padding-left:24px">${esc(m)}</td><td class="angka">${rupiah(v)}</td></tr>`).join('')}
+    ${barisQris(r)}
     <tr><td>Kas awal</td><td class="angka">${rupiah(r.kas_awal)}</td></tr><tr><td>Tunai masuk</td><td class="angka">${rupiah(r.tunai_masuk)}</td></tr>
     <tr><td>Kembalian</td><td class="angka">- ${rupiah(r.kembalian)}</td></tr><tr><td>Retur dibayar tunai</td><td class="angka">- ${rupiah(r.retur_tunai)}</td></tr>
     ${Number(r.kas_lain) ? `<tr><td>Kas lain lewat laci (Buku Kas)</td><td class="angka">${rupiah(r.kas_lain)}</td></tr>` : ''}
@@ -85,7 +90,7 @@ async function cetakRekapSesi(s) {
   const lebar = await lebarStruk();
   bukaJendelaCetak(`<div class="c"><b>REKAP SESI KASIR</b><br>${esc(s.kode)}</div><hr>
     ${baris('Kasir', s.pengguna_nama)}${s.shift_nama ? baris('Shift', s.shift_nama) : ''}${baris('Buka', waktu(s.dibuka))}${s.ditutup ? baris('Tutup', waktu(s.ditutup)) : ''}<hr>
-    ${r.tertutup ? baris('Transaksi', r.transaksi) + baris('Retur', r.retur_jml ?? 0) + baris('Kas awal', rupiah(r.kas_awal)) + baris('Kas fisik', rupiah(s.kas_fisik)) : `${baris('Transaksi', r.transaksi)}${baris('Penjualan', rupiah(r.omzet))}${Object.entries(r.per_metode || {}).map(([k, v]) => baris('  ' + k, rupiah(v))).join('')}<hr>
+    ${r.tertutup ? baris('Transaksi', r.transaksi) + baris('Retur', r.retur_jml ?? 0) + cetakQris(r) + baris('Kas awal', rupiah(r.kas_awal)) + baris('Kas fisik', rupiah(s.kas_fisik)) : `${baris('Transaksi', r.transaksi)}${baris('Penjualan', rupiah(r.omzet))}${Object.entries(r.per_metode || {}).map(([k, v]) => baris('  ' + k, rupiah(v))).join('')}${cetakQris(r)}<hr>
     ${baris('Kas awal', rupiah(r.kas_awal))}${baris('Tunai masuk', rupiah(r.tunai_masuk))}${baris('Kembalian', '-' + rupiah(r.kembalian))}${baris('Retur tunai', '-' + rupiah(r.retur_tunai))}${Number(r.kas_lain) ? baris('Kas lain (laci)', rupiah(r.kas_lain)) : ''}
     ${baris('Kas sistem', rupiah(r.kas_sistem))}${s.kas_fisik !== null && s.kas_fisik !== undefined ? baris('Kas fisik', rupiah(s.kas_fisik)) + baris('Selisih', rupiah(s.selisih)) : ''}`}<hr>
     <div class="c">Ttd kasir<br><br><br>( ${esc(s.pengguna_nama)} )</div>`, lebar, 'Rekap ' + s.kode);
@@ -214,17 +219,18 @@ async function tampilKasir(induk) {
     </div>
     <div class="kartu kasir-kanan">
       <div class="kb-total"><small>TOTAL BAYAR</small><b data-total-layar>Rp 0</b><span data-total-ket>Keranjang masih kosong</span></div>
-      <label class="isian"><span>Pelanggan</span><div style="position:relative"><input class="input" data-cari-pelanggan placeholder="Cari nama / no. HP (opsional)" value="${esc(K.pelanggan?.nama || '')}"><div class="hasil-cari sembunyi" data-hasil-pelanggan style="left:0;right:0;top:44px"></div></div>
-        <small data-info-pelanggan>${K.pelanggan ? `${K.pelanggan.member ? `<span class="chip oranye">Member ${esc(K.pelanggan.kode || '')}</span> stamp ${angka(K.pelanggan.stamp)} · ` : ''}<a href="#" data-hapus-pelanggan>hapus</a>` : ''}</small></label>
-      <label class="isian"><span>Harga / pelayanan</span><select data-h="jenis_pelayanan_id">${jp.filter(x => x.aktif !== false).map(x => `<option value="${x.id}" ${x.id === K.header.jenis_pelayanan_id ? 'selected' : ''}>${esc(x.nama)}${Number(x.markup_persen) ? ` (harga ${x.markup_persen > 0 ? '+' : ''}${angka(x.markup_persen)}%)` : ''}</option>`).join('')}</select></label>
-      <details class="kb-opsi" data-opsi ${K.header.dokter_id || K.header.no_resep || K.header.diskon_nota || K.header.voucher_kode || BIAYA.some(([f]) => K.header[f]) ? 'open' : ''}>
-      <summary><span>⚙️ Opsi tambahan</span><small>Dokter · No. resep · Diskon · Voucher · Biaya</small></summary>
+      <label class="isian"><span>Pelanggan</span><div class="kb-pel"><div style="position:relative;flex:1;min-width:0"><input class="input" data-cari-pelanggan placeholder="Cari nama / no. HP (opsional)" value="${esc(K.pelanggan?.nama || '')}"><div class="hasil-cari sembunyi" data-hasil-pelanggan style="left:0;right:0;top:44px"></div></div>
+          <button type="button" class="kb-member" data-member title="Daftarkan member baru">+ Member</button></div>
+        <small data-info-pelanggan>${K.pelanggan ? `${K.pelanggan.member ? `<span class="chip oranye">Member ${esc(K.pelanggan.kode || '')}</span> stamp ${angka(K.pelanggan.stamp)} · ` : '<a href="#" data-jadi-member>Jadikan member</a> · '}<a href="#" data-hapus-pelanggan>hapus</a>` : ''}</small></label>
+      <div class="kb-dua">
+        <label class="isian"><span>Harga / pelayanan</span><select data-h="jenis_pelayanan_id">${jp.filter(x => x.aktif !== false).map(x => `<option value="${x.id}" ${x.id === K.header.jenis_pelayanan_id ? 'selected' : ''}>${esc(x.nama)}${Number(x.markup_persen) ? ` (harga ${x.markup_persen > 0 ? '+' : ''}${angka(x.markup_persen)}%)` : ''}</option>`).join('')}</select></label>
+        <label class="isian"><span>🎟 Kode voucher / promo</span><input data-h="voucher_kode" value="${esc(K.header.voucher_kode || '')}" placeholder="Ketik kode" style="text-transform:uppercase"></label></div>
+      <details class="kb-opsi" data-opsi ${K.header.dokter_id || K.header.no_resep || K.header.diskon_nota || BIAYA.some(([f]) => K.header[f]) ? 'open' : ''}>
+      <summary><span>⚙️ Opsi tambahan</span><small>Dokter · No. resep · Diskon nota · Biaya</small></summary>
       <div data-resep class="form-grid" style="gap:0 10px">
         <label class="isian"><span>Dokter</span><select data-h="dokter_id"><option value="">- pilih -</option>${dokter.map(d => `<option value="${d.id}" ${d.id === K.header.dokter_id ? 'selected' : ''}>${esc(d.nama)}</option>`).join('')}</select></label>
         <label class="isian"><span>No. Resep</span><input data-h="no_resep" value="${esc(K.header.no_resep || '')}"></label></div>
-      <div class="form-grid" style="gap:0 10px">
-        <label class="isian"><span>Diskon nota</span><div class="gabung"><input type="number" min="0" step="any" data-h="diskon_nota" value="${K.header.diskon_nota || ''}"><select data-mode-diskon aria-label="Jenis diskon"><option value="rp">Rp</option><option value="persen" ${K.header.diskon_mode === 'persen' ? 'selected' : ''}>%</option></select></div></label>
-        <label class="isian"><span>Kode voucher</span><input data-h="voucher_kode" value="${esc(K.header.voucher_kode || '')}" style="text-transform:uppercase"></label></div>
+      <label class="isian"><span>Diskon nota</span><div class="gabung"><input type="number" min="0" step="any" data-h="diskon_nota" value="${K.header.diskon_nota || ''}"><select data-mode-diskon aria-label="Jenis diskon"><option value="rp">Rp</option><option value="persen" ${K.header.diskon_mode === 'persen' ? 'selected' : ''}>%</option></select></div></label>
       <details class="biaya-kasir" ${BIAYA.some(([f]) => K.header[f]) ? 'open' : ''}><summary>Biaya tambahan <b data-jml-biaya></b></summary><div class="form-grid" style="gap:0 10px">
         ${BIAYA.map(([f, l]) => `<label class="isian"><span>${l}</span><input type="number" min="0" step="any" data-h="${f}" value="${K.header[f] || ''}"></label>`).join('')}
         <label class="isian lebar"><span>Keterangan biaya lainnya</span><input data-h="ket_biaya" maxlength="80" value="${esc(K.header.ket_biaya || '')}" placeholder="wajib bila biaya lainnya diisi"></label></div></details>
@@ -340,6 +346,12 @@ async function tampilKasir(induk) {
     if (b.hasAttribute('data-retur')) bukaRetur().catch(x => toast(pesanGalat(x), 'galat'));
     if (b.hasAttribute('data-printer')) aturPrinter();
     if (b.hasAttribute('data-hapus-pelanggan')) { e.preventDefault(); K.pelanggan = null; K.header.poin_dipakai = 0; tampilKasir_(); }
+    if (b.hasAttribute('data-member') || b.hasAttribute('data-jadi-member')) {
+      e.preventDefault();
+      if (KONEKSI.putus) return toast('Daftar member butuh internet', 'galat');
+      const { daftarMember } = await import('./member.js?v=1.34.0');
+      daftarMember(p => { K.pelanggan = { id: p.id, nama: p.nama, telp: p.telp, kode: p.kode, member: true, stamp: p.stamp }; tampilKasir_(); }, b.hasAttribute('data-jadi-member') ? K.pelanggan : null);
+    }
     if (b.hasAttribute('data-lepas-resep')) { e.preventDefault(); K = kosongkan(); tampilKasir_(); }
     if (b.hasAttribute('data-lepas-online')) { e.preventDefault(); K.online = null; tampilKasir_(); }
     if (b.hasAttribute('data-lepas-pesanan')) { e.preventDefault(); K.pesanan_id = null; K.pesanan_no = null; tampilKasir_(); }
