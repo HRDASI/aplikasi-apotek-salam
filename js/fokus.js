@@ -1,7 +1,7 @@
 // Layar penuh Kasir: menu & bar disembunyikan, lalu layar penuh browser (bila didukung) pada sentuhan pertama.
 // Peran Kasir: menyala sejak awal. Pilihan diingat per akun sampai logout.
-import { S } from './inti.js?v=1.32.2';
-import { toast } from './ui.js?v=1.32.2';
+import { S } from './inti.js?v=1.32.3';
+import { toast } from './ui.js?v=1.32.3';
 
 const KUNCI = 'apotek-fokus', akar = document.documentElement;
 const diKasir = () => location.hash.startsWith('#/penjualan/kasir');
@@ -51,6 +51,27 @@ document.addEventListener('keydown', e => {
   if (document.querySelector('.latar-modal') || document.querySelector('.konten .hasil-cari:not(.sembunyi)') || (e.target.matches?.('input,textarea') && e.target.value && e.target.matches('[data-cari],[data-cari-pelanggan]'))) return;
   atur(false);
 }, true);
+// Tombol layar penuh umum (bagian atas aplikasi & menu Lainnya di HP): hanya layar penuh browser, menu tetap tampil.
+export const bisaPenuh = () => !!akar.requestFullscreen && document.fullscreenEnabled !== false;
+export const sedangPenuh = () => penuhAsli() || penuhF11();
+async function alihPenuh() {
+  if (penuhAsli()) return document.exitFullscreen().catch(() => {});
+  if (penuhF11()) return toast('Tekan F11 untuk keluar dari layar penuh.');
+  try { await akar.requestFullscreen({ navigationUI: 'hide' }); } catch { toast('Layar penuh tidak didukung di perangkat ini.', 'galat'); }
+}
+export function tandaiTombolPenuh() {
+  const ya = sedangPenuh();
+  document.querySelectorAll('[data-layar-penuh]').forEach(b => {
+    b.title = ya ? 'Keluar layar penuh (Esc)' : 'Layar penuh';
+    const ik = b.querySelector('[data-ikon-penuh]'), t = b.querySelector('[data-teks-penuh]');
+    if (ik) ik.innerHTML = ya ? '<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>' : '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>';
+    if (t) t.textContent = ya ? 'Keluar Layar Penuh' : 'Layar Penuh';
+  });
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-layar-penuh]')) { e.preventDefault(); alihPenuh(); } });
+document.addEventListener('fullscreenchange', tandaiTombolPenuh);
+matchMedia('(display-mode: fullscreen)').addEventListener?.('change', tandaiTombolPenuh);
+
 addEventListener('beforeprint', () => { cetakPada = Date.now(); });
 addEventListener('afterprint', () => { cetakPada = Date.now(); });
 // browser tanpa kunci Esc: keluar lewat Esc berarti keluar dari mode ini, kecuali sedang mencetak atau ada jendela
