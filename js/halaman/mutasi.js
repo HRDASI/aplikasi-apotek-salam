@@ -1,8 +1,8 @@
 // Multi Outlet: Permintaan Mutasi, Mutasi Keluar (kirim), Mutasi Masuk (terima).
 // Alur: outlet peminta mengajukan permintaan -> outlet asal mengirim (stok keluar, "dalam perjalanan") -> outlet tujuan menerima (stok masuk).
-import { rute, sb, S, bisa } from '../inti.js?v=1.32.2';
-import { esc, angka, tanggal, waktu, toast, modal, konfirmasi, pesanGalat, judulHalaman } from '../ui.js?v=1.32.2';
-import { rutekanDokumen, barisTotal, chipStatus, infoProduk, cetakDokumen } from '../dokumen.js?v=1.32.2';
+import { rute, sb, S, bisa } from '../inti.js?v=1.32.3';
+import { esc, angka, tanggal, waktu, toast, modal, konfirmasi, pesanGalat, judulHalaman } from '../ui.js?v=1.32.3';
+import { rutekanDokumen, barisTotal, chipStatus, infoProduk, cetakDokumen } from '../dokumen.js?v=1.32.3';
 
 const hariIni = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 const awalBulan = () => hariIni().slice(0, 8) + '01';
