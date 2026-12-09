@@ -1,8 +1,9 @@
 // Bantuan laporan: periode, tabel + unduh + cetak, grafik satu warna dengan tooltip.
-import { sb, S, bisa, ambilRef } from './inti.js?v=1.39.0';
-import { ikon } from './menu.js?v=1.39.0';
-import { esc, angka, rupiah, tanggal, toast, pesanGalat, judulHalaman, unduhCSV } from './ui.js?v=1.39.0';
-import { cetakKertasBiasa } from './cetak.js?v=1.39.0';
+import { sb, S, bisa, ambilRef } from './inti.js?v=1.40.0';
+import { ikon } from './menu.js?v=1.40.0';
+import { esc, angka, rupiah, tanggal, toast, pesanGalat, judulHalaman, unduhCSV } from './ui.js?v=1.40.0';
+import { cetakKertasBiasa } from './cetak.js?v=1.40.0';
+import { grafikSeri, PALET } from './grafik.js?v=1.40.0';
 
 export const hariIni = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 export const geserHari = (t, n) => { const d = new Date(t + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -75,31 +76,14 @@ export function halamanLaporan({ judul, remah, periode = 'bulan', tab }) {
   };
 }
 
-// ---------- Grafik (satu seri, satu warna; tabelnya selalu tersedia) ----------
-const W = '#0e7d78';
-const ringkas = v => { const a = Math.abs(v), s = v < 0 ? '-' : ''; return s + (a >= 1e9 ? angka((a / 1e9).toFixed(1)) + ' M' : a >= 1e6 ? angka((a / 1e6).toFixed(1)) + ' jt' : a >= 1e3 ? angka(Math.round(a / 1e3)) + ' rb' : angka(a)); };
-function tip(wadah) { let t = wadah.querySelector('.tip-grafik'); if (!t) { t = document.createElement('div'); t.className = 'tip-grafik sembunyi'; wadah.style.position = 'relative'; wadah.append(t); } return t; }
+// ---------- Grafik (berwarna; tabelnya selalu tersedia) ----------
 export function grafikBatang(el, data, fmt = rupiah, maks = 10) {
   const d = data.slice(0, maks), m = Math.max(...d.map(x => Math.abs(x.nilai)), 1);
-  el.innerHTML = d.length ? `<div class="batang-grafik">${d.map(x => `<div class="brs" title="${esc(x.label)}: ${esc(fmt(x.nilai))}"><span class="nm">${esc(x.label)}</span><span class="jalur"><i style="width:${Math.max(0.5, Math.abs(x.nilai) / m * 100)}%;background:${x.nilai < 0 ? '#8a97a0' : W}"></i></span><b>${esc(fmt(x.nilai))}</b></div>`).join('')}</div>` : '<p class="kosong">Belum ada data.</p>';
+  el.innerHTML = d.length ? `<div class="batang-grafik">${d.map((x, i) => `<div class="brs" title="${esc(x.label)}: ${esc(fmt(x.nilai))}"><span class="nm">${esc(x.label)}</span><span class="jalur"><i style="width:${Math.max(0.5, Math.abs(x.nilai) / m * 100)}%;background:${x.nilai < 0 ? '#8a97a0' : PALET[i % 6]}"></i></span><b>${esc(fmt(x.nilai))}</b></div>`).join('')}</div>` : '<p class="kosong">Belum ada data.</p>';
 }
 export function grafikGaris(el, data, fmt = rupiah) {
   if (data.length < 2) { el.innerHTML = data.length ? `<p class="kosong">${esc(data[0].label)}: <b>${esc(fmt(data[0].nilai))}</b></p>` : '<p class="kosong">Belum ada data.</p>'; return; }
-  const L = el.clientWidth && el.clientWidth < 500 ? 360 : 640, T = 200, kiri = 56, bawah = 24, v = data.map(x => x.nilai), mx = Math.max(...v, 0) || 1, mn = Math.min(...v, 0), r = mx - mn;
-  const X = i => kiri + i * (L - kiri - 14) / (data.length - 1), Y = n => 10 + (mx - n) / r * (T - 10 - bawah);
-  const garis = [0, .5, 1].map(f => mn + r * f), lbl = [0, Math.floor((data.length - 1) / 2), data.length - 1].filter((x, i, a) => a.indexOf(x) === i);
-  el.innerHTML = `<svg viewBox="0 0 ${L} ${T}" style="width:100%;height:auto;display:block;touch-action:pan-y" role="img" aria-label="Grafik">
-    ${garis.map(g => `<line x1="${kiri}" x2="${L - 14}" y1="${Y(g)}" y2="${Y(g)}" stroke="#e3e9ee"/><text x="${kiri - 6}" y="${Y(g) + 4}" text-anchor="end" font-size="11" fill="#5b6b76">${ringkas(g)}</text>`).join('')}
-    ${lbl.map((i, n) => `<text x="${X(i)}" y="${T - 6}" text-anchor="${n === 0 ? 'start' : i === data.length - 1 ? 'end' : 'middle'}" font-size="11" fill="#5b6b76">${esc(data[i].label)}</text>`).join('')}
-    <polyline points="${data.map((d, i) => X(i) + ',' + Y(d.nilai)).join(' ')}" fill="none" stroke="${W}" stroke-width="2" stroke-linejoin="round"/>
-    <line data-x y1="10" y2="${T - bawah}" stroke="#5b6b76" stroke-dasharray="3 3" visibility="hidden"/><circle data-t r="5" fill="${W}" stroke="#fff" stroke-width="2" visibility="hidden"/></svg>`;
-  const svg = el.querySelector('svg'), gx = svg.querySelector('[data-x]'), gt = svg.querySelector('[data-t]'), t = tip(el);
-  svg.onpointermove = e => {
-    const b = svg.getBoundingClientRect(), px = (e.clientX - b.left) / b.width * L, i = Math.max(0, Math.min(data.length - 1, Math.round((px - kiri) / ((L - kiri - 14) / (data.length - 1)))));
-    gx.setAttribute('x1', X(i)); gx.setAttribute('x2', X(i)); gt.setAttribute('cx', X(i)); gt.setAttribute('cy', Y(data[i].nilai)); gx.setAttribute('visibility', 'visible'); gt.setAttribute('visibility', 'visible');
-    t.textContent = `${data[i].label}: ${fmt(data[i].nilai)}`; t.classList.remove('sembunyi'); t.style.left = Math.min(X(i) / L * b.width + 8, b.width - 170) + 'px'; t.style.top = '4px';
-  };
-  svg.onpointerleave = () => { t.classList.add('sembunyi'); gx.setAttribute('visibility', 'hidden'); gt.setAttribute('visibility', 'hidden'); };
+  grafikSeri(el, data.map(x => x.label), [{ nama: '', warna: '#16ada6', data: data.map(x => x.nilai) }], fmt);
 }
 // isi hari kosong agar garis tidak menyesatkan
 export function isiHari(dari, sampai, data, f = 'netto') {
