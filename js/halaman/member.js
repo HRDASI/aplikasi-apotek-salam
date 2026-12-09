@@ -1,10 +1,10 @@
 // Program Member model stamp: daftar member, kartu member (gambar + link publik), kirim WhatsApp,
 // katalog hadiah, penukaran, aturan stamp.
-import { UJI } from '../config.js?v=1.32.1';
-import { rute, sb, S, bisa } from '../inti.js?v=1.32.1';
-import { ikon } from '../menu.js?v=1.32.1';
-import { esc, angka, rupiah, tanggal, waktu, toast, modal, konfirmasi, pesanGalat, judulHalaman } from '../ui.js?v=1.32.1';
-import { halamanCrud } from '../crud.js?v=1.32.1';
+import { UJI } from '../config.js?v=1.32.2';
+import { rute, sb, S, bisa } from '../inti.js?v=1.32.2';
+import { ikon } from '../menu.js?v=1.32.2';
+import { esc, angka, rupiah, tanggal, waktu, toast, modal, konfirmasi, pesanGalat, judulHalaman } from '../ui.js?v=1.32.2';
+import { halamanCrud } from '../crud.js?v=1.32.2';
 
 // ---------- QR code (pustaka dimuat saat perlu) ----------
 let janjiQR;
