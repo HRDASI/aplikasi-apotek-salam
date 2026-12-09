@@ -1,7 +1,8 @@
 // Home: sapaan, ikon modul (HP), ringkasan, aktivitas terakhir, pembaruan aplikasi.
-import { rute, sb, S, bisa, bisaSalahSatu } from '../inti.js?v=1.32.2';
-import { MENU, ITEM, MODUL_HP, LABEL_HP, ikon, NAMA_TAHAP } from '../menu.js?v=1.32.2';
-import { esc, angka, rupiah, waktu } from '../ui.js?v=1.32.2';
+import { rute, sb, S, bisa, bisaSalahSatu } from '../inti.js?v=1.32.3';
+import { MENU, ITEM, MODUL_HP, LABEL_HP, ikon, NAMA_TAHAP } from '../menu.js?v=1.32.3';
+import { esc, angka, rupiah, waktu } from '../ui.js?v=1.32.3';
+import { bisaPenuh, tandaiTombolPenuh } from '../fokus.js?v=1.32.3';
 
 export const PEMBARUAN = [
   ['2026-11-26', 'Dashboard baru: pertumbuhan, karyawan, laris tapi stok tipis, belanja per PBF, produk laba terbesar, rasio keuangan, dan layar penuh.'],
@@ -62,7 +63,7 @@ rute('home', async el => {
     if (k.length) isi('[data-program]', x => { x.innerHTML = `<div class="kartu blok"><div class="kepala-blok"><h3>Program & MOU (${angka(p.berjalan)} berjalan)</h3><a href="#/pembelian/program">Lihat</a></div><p style="margin:0;display:flex;gap:6px;flex-wrap:wrap">${k.map(y => `<span class="chip ${y[2]}">${angka(y[0])} ${y[1]}</span>`).join('')}</p></div>`; });
   });
   if (bisa('pengaturan.cadangan')) sb.rpc('status_cadangan').then(({ data }) => { if (data?.terlambat) isi('[data-cadangan]', x => { x.innerHTML = '<p class="pesan galat">Cadangan data belum berjalan lebih dari 14 jam. <a href="#/pengaturan/cadangan">Periksa</a></p>'; }); });
-  import('../beranda.js?v=1.32.2').then(m => { const w = el.querySelector('[data-beranda]'); if (w) m.pasangBeranda(w); }).catch(() => isi('[data-beranda]', w => { w.innerHTML = ''; }));
+  import('../beranda.js?v=1.32.3').then(m => { const w = el.querySelector('[data-beranda]'); if (w) m.pasangBeranda(w); }).catch(() => isi('[data-beranda]', w => { w.innerHTML = ''; }));
   // tiap blok dimuat sendiri-sendiri; yang lambat/gagal tidak menahan yang lain
   if (lihatJual) (async () => {
     const ambil = async t => { const { data, error } = await sb.rpc('lap_penjualan', { p_dari: t, p_sampai: t, p_kelompok: 'total', p_outlet: null }); if (error) throw error; return data[0] || { trx: 0, netto: 0, laba: 0 }; };
@@ -71,7 +72,7 @@ rute('home', async el => {
       <div><small>Transaksi</small><b>${angka(h.trx)}</b><span>kemarin ${angka(k.trx)}</span></div>
       ${bisa('keuangan.laba') ? `<div><small>Laba kotor</small><b>${rupiah(h.laba)}</b><span>kemarin ${rupiah(k.laba)}</span></div>` : `<div><small>Rata-rata per nota</small><b>${rupiah(Number(h.trx) ? h.netto / h.trx : 0)}</b><span>&nbsp;</span></div>`}`; });
   })().catch(() => isi('[data-hari]', x => { x.innerHTML = '<p class="kosong">Ringkasan belum bisa dimuat.</p>'; }));
-  if (lihatStok) import('./persediaan.js?v=1.32.2').then(m => m.hitungPeringatan()).then(j => isi('[data-perhatian]', x => {
+  if (lihatStok) import('./persediaan.js?v=1.32.3').then(m => m.hitungPeringatan()).then(j => isi('[data-perhatian]', x => {
     x.innerHTML = Object.values(j).some(Boolean) ? JENIS.map(([k, l, w]) => `<a href="#/persediaan/peringatan/${k}" class="statistik ${j[k] ? w : 'aman'}"><small>${esc(l)}</small><b>${j[k] ? angka(j[k]) : '✓'}</b></a>`).join('') : '<p class="aman-semua">✓ Semua stok aman, tidak ada yang perlu ditindaklanjuti.</p>';
   })).catch(() => isi('[data-perhatian]', x => { x.textContent = 'Peringatan belum bisa dimuat.'; }));
   sb.from('log_aktivitas').select('waktu,keterangan,aksi').eq('pengguna_id', S.pengguna.id).order('waktu', { ascending: false }).limit(5).then(({ data }) => isi('[data-akt]', x => {
@@ -99,8 +100,10 @@ rute('lainnya', async el => {
     <div class="kartu" style="padding:6px 0">
       <a href="#/panduan" style="display:flex;gap:12px;padding:14px 18px;text-decoration:none;color:var(--teks);border-bottom:1px solid var(--garis)">${ikon('info')} Panduan</a>
       <a href="#/akun" style="display:flex;gap:12px;padding:14px 18px;text-decoration:none;color:var(--teks);border-bottom:1px solid var(--garis)">${ikon('kunci')} Ganti Kata Sandi</a>
+      ${bisaPenuh() ? `<button data-layar-penuh style="display:flex;gap:12px;width:100%;padding:14px 18px;border:0;background:none;font:inherit;text-align:left;cursor:pointer;color:var(--teks);border-bottom:1px solid var(--garis)"><svg class="ik" viewBox="0 0 24 24" data-ikon-penuh></svg><span data-teks-penuh>Layar Penuh</span></button>` : ''}
       <a href="#/ganti-shift" style="display:flex;gap:12px;padding:14px 18px;text-decoration:none;color:var(--teks);border-bottom:1px solid var(--garis)">${ikon('muat')} Ganti Shift <small style="margin-left:auto;color:var(--teks-2)">${esc(S.shift?.nama || '')}</small></a>
       <a href="#/keluar" style="display:flex;gap:12px;padding:14px 18px;text-decoration:none;color:var(--merah)">${ikon('keluar')} Keluar</a></div>`;
+  tandaiTombolPenuh();
   return 'Menu Lainnya';
 });
 
