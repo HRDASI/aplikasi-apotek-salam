@@ -1,5 +1,5 @@
 // Grafik berwarna tanpa pustaka luar: garis halus berlapis (beberapa seri), donat, kolom + garis, meter.
-import { esc, angka, rupiah } from './ui.js?v=1.41.2';
+import { esc, angka, rupiah } from './ui.js?v=1.41.3';
 
 export const PALET = ['#16ada6', '#f5a01a', '#4f9de0', '#7cb86a', '#e9789a', '#f2d06b', '#9b7fd1', '#8a97a0'];
 export const WARNA = { teal: '#16ada6', oranye: '#f5a01a', biru: '#4f9de0', hijau: '#4caf6a', merah: '#e5484d', abu: '#8a97a0' };
