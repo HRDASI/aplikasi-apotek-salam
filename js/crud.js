@@ -1,8 +1,8 @@
 // Halaman daftar + form tambah/ubah/hapus yang dipakai ulang oleh semua master data.
-import { sb, S, bisa, ambilRef, hapusCache, ambilSemua } from './inti.js?v=1.41.1';
-import { ikon } from './menu.js?v=1.41.1';
-import { esc, angka, rupiah, tanggal, toast, modal, konfirmasi, pesanGalat, bacaForm, unduhCSV, judulHalaman } from './ui.js?v=1.41.1';
-import { infoSaring, terapkanSaring, pasangSaring } from './saring-kolom.js?v=1.41.1';
+import { sb, S, bisa, ambilRef, hapusCache, ambilSemua } from './inti.js?v=1.41.2';
+import { ikon } from './menu.js?v=1.41.2';
+import { esc, angka, rupiah, tanggal, toast, modal, konfirmasi, pesanGalat, bacaForm, unduhCSV, judulHalaman } from './ui.js?v=1.41.2';
+import { infoSaring, terapkanSaring, pasangSaring } from './saring-kolom.js?v=1.41.2';
 
 /*
  cfg = {
