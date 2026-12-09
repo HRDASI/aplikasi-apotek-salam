@@ -1,17 +1,17 @@
 // Penjualan: Kasir (dengan sesi), Pesanan, Daftar, Retur, Tertolak, QRIS, Riwayat Sesi, cetak struk.
-import { rute, sb, S, bisa, lihatNominal, ambilRef, ambilSemua, muatSesi, KONEKSI, HOOK, atauOffline, putusJaringan } from '../inti.js?v=1.32.3';
-import * as OFF from '../offline.js?v=1.32.3';
-import { ikon } from '../menu.js?v=1.32.3';
-import { esc, angka, rupiah, tanggal, waktu, toast, modal, konfirmasi, pesanGalat, judulHalaman, unduhCSV, bacaForm } from '../ui.js?v=1.32.3';
-import { pasangCariProduk, infoProduk, chipStatus } from '../dokumen.js?v=1.32.3';
-import { halamanCrud } from '../crud.js?v=1.32.3';
-import { ambilKonfig } from './pengaturan.js?v=1.32.3';
-import { cetakStrukHtml, bacaPrinter } from '../cetak.js?v=1.32.3';
-import { UJI } from '../config.js?v=1.32.3';
-import { isiNota, teksNota } from '../struk.js?v=1.32.3';
-import { ambilResep, cetakEtiket } from './pelayanan.js?v=1.32.3';
-import { bukaRetur, polaNota } from './retur.js?v=1.32.3';
-import { barcodeHtml } from '../label.js?v=1.32.3';
+import { rute, sb, S, bisa, lihatNominal, ambilRef, ambilSemua, muatSesi, KONEKSI, HOOK, atauOffline, putusJaringan } from '../inti.js?v=1.33.0';
+import * as OFF from '../offline.js?v=1.33.0';
+import { ikon } from '../menu.js?v=1.33.0';
+import { esc, angka, rupiah, tanggal, waktu, toast, modal, konfirmasi, pesanGalat, judulHalaman, unduhCSV, bacaForm } from '../ui.js?v=1.33.0';
+import { pasangCariProduk, infoProduk, chipStatus } from '../dokumen.js?v=1.33.0';
+import { halamanCrud } from '../crud.js?v=1.33.0';
+import { ambilKonfig } from './pengaturan.js?v=1.33.0';
+import { cetakStrukHtml, bacaPrinter } from '../cetak.js?v=1.33.0';
+import { UJI } from '../config.js?v=1.33.0';
+import { isiNota, teksNota } from '../struk.js?v=1.33.0';
+import { ambilResep, cetakEtiket } from './pelayanan.js?v=1.33.0';
+import { bukaRetur, polaNota } from './retur.js?v=1.33.0';
+import { barcodeHtml } from '../label.js?v=1.33.0';
 
 const hariIni = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 const awalBulan = () => hariIni().slice(0, 8) + '01';
@@ -187,28 +187,38 @@ async function tampilKasir(induk) {
   const [jp, dokter, metode, k] = await Promise.all([ambilRef('jenis_pelayanan', 'id,nama,aktif,markup_persen'), ambilRef('dokter', 'id,nama'), ambilRef('metode_bayar', 'id,nama,jenis,aktif,urutan', 'urutan'), ambilKonfig()]);
   const bundel = await atauOffline(async () => { const { data, error } = await sb.from('promo_bundel').select('id,nama,harga').eq('aktif', true).order('nama'); if (error) throw error; return data; }, OFF.bundelL);
   if (!K.header.jenis_pelayanan_id) K.header.jenis_pelayanan_id = jp.find(x => x.nama === 'Umum')?.id || jp[0]?.id || null;
-  el.innerHTML = `<div class="kasir">
+  const tombolAtas = (attr, ik, label, judul = '') => `<button ${attr} title="${judul || label}"><span>${ik}</span>${label}</button>`;
+  el.innerHTML = `<div class="kasir kasir-baru">
+    <header class="kb-atas">
+      <div class="kb-logo"><img src="img/logo-b-tebal.png" alt="">Kasir</div>
+      <div class="kb-info"><span class="kb-chip">👤 ${esc(S.pengguna.nama)}</span><span class="kb-chip">Sesi ${esc(S.sesi.kode)}</span>${S.sesi.shift_nama ? `<span class="kb-chip">${esc(S.sesi.shift_nama)}</span>` : ''}<span class="fokus-info"><span class="chip hijau" data-net>Online</span></span></div>
+      <div class="kb-jam" data-jam-kasir></div>
+      <div class="kb-aksi">
+        ${tombolAtas('data-pesanan', '🧾', 'Pesanan')}
+        ${bisa('penjualan.retur') ? tombolAtas('data-retur', '↩', 'Retur', 'Retur penjualan (F4)') : ''}
+        ${tombolAtas('data-tertolak', '✋', 'Tertolak', 'Catat permintaan yang tertolak')}
+        ${tombolAtas('data-printer', '🖨', 'Printer', 'Ukuran printer perangkat ini')}
+        ${tombolAtas('data-tutup-sesi', '🔒', 'Tutup Sesi')}
+        <button class="kb-fokus" data-fokus title="Layar penuh (F11)"><span>⛶</span><i data-fokus-teks>Layar penuh</i></button>
+      </div>
+    </header>
     <div class="kartu kasir-kiri">
-      <div class="kasir-atas"><b>Kasir</b><span class="chip teal">Sesi ${esc(S.sesi.kode)}</span>${S.sesi.shift_nama ? `<span class="chip">${esc(S.sesi.shift_nama)}</span>` : ''}<span class="fokus-info"><span class="chip">${esc(S.pengguna.nama)}</span> <span class="chip hijau" data-net>Online</span></span>
-        <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
-          <button class="tombol kedua kecil" data-pesanan>${ikon('penjualan')} Pesanan</button>
-          ${bisa('penjualan.retur') ? '<button class="tombol kedua kecil" data-retur title="Retur penjualan (F4)">↩ Retur</button>' : ''}
-          <button class="tombol kedua kecil" data-tertolak>Catat Tertolak</button>
-          <button class="tombol kedua kecil" data-printer title="Ukuran printer perangkat ini">🖨</button>
-          <button class="tombol kedua kecil" data-tutup-sesi>Tutup Sesi</button>
-          <button class="tombol kedua kecil" data-fokus>⛶ Layar penuh</button></span></div>
-      <div style="display:flex;gap:8px;margin:10px 0"><div style="flex:1"><input class="input input-besar" data-cari placeholder="Cari nama, kode, atau keluhan; atau scan barcode (F2)"></div>
-        ${bundel?.length ? `<select class="input" style="width:auto" data-paket><option value="">+ Paket</option>${bundel.map(b => `<option value="${b.id}">${esc(b.nama)} · ${rupiah(b.harga)}</option>`).join('')}</select>` : ''}</div>
+      <div class="kb-cari"><span class="kb-cari-ikon">🔍</span><div class="kb-cari-isi"><input class="input" data-cari placeholder="Cari nama obat, kode, atau keluhan… atau scan barcode"></div>
+        ${bundel?.length ? `<select class="input" data-paket><option value="">+ Paket</option>${bundel.map(b => `<option value="${b.id}">${esc(b.nama)} · ${rupiah(b.harga)}</option>`).join('')}</select>` : ''}</div>
+      <div class="kb-pintas"><span><kbd>F2</kbd>Cari</span>${bisa('penjualan.retur') ? '<span><kbd>F4</kbd>Retur</span>' : ''}<span><kbd>F9</kbd>Bayar</span><span><kbd>Esc</kbd>Keluar layar penuh</span></div>
       ${K.resep ? `<p class="pesan info" style="margin:0 0 8px">Menebus resep <b>${esc(K.resep.no)}</b> a.n. ${esc(K.resep.pasien)}${K.resep.racikan_ditebus ? ` · ${K.resep.racikan_ditebus} racikan` : ''}${K.resep.etiket ? ' · etiket dicetak setelah bayar' : ''}. <a href="#" data-lepas-resep>Lepas</a></p>` : ''}
       ${K.online ? `<p class="pesan info" style="margin:0 0 8px">Pesanan online <b>${esc(K.online.no)}</b>${K.header.nama_pemesan ? ' atas nama ' + esc(K.header.nama_pemesan) : ''}. Setelah dibayar, pesanan otomatis ditandai selesai. <a href="#" data-lepas-online>Lepas</a></p>` : ''}
       ${K.pesanan_id ? `<p class="pesan info" style="margin:0 0 8px">Mengerjakan pesanan <b>${esc(K.pesanan_no || '')}</b>${K.header.nama_pemesan ? ' atas nama ' + esc(K.header.nama_pemesan) : ''}. <a href="#" data-lepas-pesanan>Lepas</a></p>` : ''}
-      <div class="bungkus-tabel"><table class="tabel tabel-kasir"><thead><tr><th>Produk</th><th>Satuan</th><th class="angka">Jumlah</th><th class="angka">Harga</th><th class="angka">Disk %</th><th class="angka">Subtotal</th><th></th></tr></thead><tbody data-keranjang></tbody></table></div>
+      <div class="kb-judul-daftar">Keranjang <small data-jml-item></small></div>
+      <div class="kb-keranjang" data-keranjang></div>
     </div>
     <div class="kartu kasir-kanan">
-      <div class="total-layar"><small>TOTAL</small><b data-total-layar>Rp 0</b></div>
+      <div class="kb-total"><small>TOTAL BAYAR</small><b data-total-layar>Rp 0</b><span data-total-ket>Keranjang masih kosong</span></div>
       <label class="isian"><span>Pelanggan</span><div style="position:relative"><input class="input" data-cari-pelanggan placeholder="Cari nama / no. HP (opsional)" value="${esc(K.pelanggan?.nama || '')}"><div class="hasil-cari sembunyi" data-hasil-pelanggan style="left:0;right:0;top:44px"></div></div>
         <small data-info-pelanggan>${K.pelanggan ? `${K.pelanggan.member ? `<span class="chip oranye">Member ${esc(K.pelanggan.kode || '')}</span> stamp ${angka(K.pelanggan.stamp)} · ` : ''}<a href="#" data-hapus-pelanggan>hapus</a>` : ''}</small></label>
-      <label class="isian"><span>Pilihan harga / pelayanan</span><select data-h="jenis_pelayanan_id">${jp.filter(x => x.aktif !== false).map(x => `<option value="${x.id}" ${x.id === K.header.jenis_pelayanan_id ? 'selected' : ''}>${esc(x.nama)}${Number(x.markup_persen) ? ` (harga ${x.markup_persen > 0 ? '+' : ''}${angka(x.markup_persen)}%)` : ''}</option>`).join('')}</select></label>
+      <label class="isian"><span>Harga / pelayanan</span><select data-h="jenis_pelayanan_id">${jp.filter(x => x.aktif !== false).map(x => `<option value="${x.id}" ${x.id === K.header.jenis_pelayanan_id ? 'selected' : ''}>${esc(x.nama)}${Number(x.markup_persen) ? ` (harga ${x.markup_persen > 0 ? '+' : ''}${angka(x.markup_persen)}%)` : ''}</option>`).join('')}</select></label>
+      <details class="kb-opsi" data-opsi ${K.header.dokter_id || K.header.no_resep || K.header.diskon_nota || K.header.voucher_kode || BIAYA.some(([f]) => K.header[f]) ? 'open' : ''}>
+      <summary><span>⚙️ Opsi tambahan</span><small>Dokter · No. resep · Diskon · Voucher · Biaya</small></summary>
       <div data-resep class="form-grid" style="gap:0 10px">
         <label class="isian"><span>Dokter</span><select data-h="dokter_id"><option value="">- pilih -</option>${dokter.map(d => `<option value="${d.id}" ${d.id === K.header.dokter_id ? 'selected' : ''}>${esc(d.nama)}</option>`).join('')}</select></label>
         <label class="isian"><span>No. Resep</span><input data-h="no_resep" value="${esc(K.header.no_resep || '')}"></label></div>
@@ -218,34 +228,46 @@ async function tampilKasir(induk) {
       <details class="biaya-kasir" ${BIAYA.some(([f]) => K.header[f]) ? 'open' : ''}><summary>Biaya tambahan <b data-jml-biaya></b></summary><div class="form-grid" style="gap:0 10px">
         ${BIAYA.map(([f, l]) => `<label class="isian"><span>${l}</span><input type="number" min="0" step="any" data-h="${f}" value="${K.header[f] || ''}"></label>`).join('')}
         <label class="isian lebar"><span>Keterangan biaya lainnya</span><input data-h="ket_biaya" maxlength="80" value="${esc(K.header.ket_biaya || '')}" placeholder="wajib bila biaya lainnya diisi"></label></div></details>
+      </details>
       <div data-galat></div>
       <div data-total class="kasir-total"></div>
-      <div style="display:flex;gap:8px;margin-top:12px"><button class="tombol kedua" data-tunda title="Simpan sebagai pesanan / tunda">Tunda</button>
-        <button class="tombol penuh tombol-bayar" data-bayar>BAYAR (F9)</button></div>
-      <button class="tombol kedua kecil" style="margin-top:8px;width:100%" data-kosongkan>Kosongkan keranjang</button>
+      <div class="kb-tombol"><button class="kb-tunda" data-tunda title="Simpan sebagai pesanan / tunda">Tunda</button>
+        <button class="kb-bayar" data-bayar>BAYAR <kbd>F9</kbd></button></div>
+      <button class="kb-kosongkan" data-kosongkan>Kosongkan keranjang</button>
     </div>
-    <div class="kasir-bawah hanya-hp"><div><small>Total</small><b data-total-hp>Rp 0</b></div><button class="tombol tombol-bayar" data-bayar>BAYAR</button></div>
+    <div class="kasir-bawah hanya-hp"><div><small>TOTAL BAYAR</small><b data-total-hp>Rp 0</b></div><button class="kb-bayar" data-bayar>BAYAR</button></div>
   </div>`;
 
   const keranjang = el.querySelector('[data-keranjang]');
-  let jedaHitung, urutHitung = 0;
+  let jedaHitung, urutHitung = 0, sorot = -1;     // sorot: baris yang baru ditambah (berkedip sekali)
   const gambarKeranjang = () => {
+    const jml = K.items.reduce((a, r) => a + Number(r.qty || 0), 0);
+    el.querySelector('[data-jml-item]').textContent = K.items.length ? `${K.items.length} produk · ${angka(jml)} item` : '';
     keranjang.innerHTML = K.items.length ? K.items.map((r, i) => {
       const h = K.hasil?.items?.[i];
-      const opsi = r.bundel_id ? `<span class="chip">paket</span>` : `<select class="input" data-i="${i}" data-f="satuan_id" style="min-width:90px">${(r.satuanOpsi || []).map(s => `<option value="${s.satuan_id}" ${s.satuan_id === r.satuan_id ? 'selected' : ''}>${esc(s.nama)}</option>`).join('')}</select>`;
-      return `<tr><td data-label="Produk"><b>${esc(r.nama)}</b>${r.golongan === 'keras' ? ' <span class="gol keras" title="Obat keras"></span>' : ''}<br><small style="color:var(--teks-2)">${r.stok !== undefined ? 'stok ' + angka(r.stok) : ''}</small></td>
-        <td data-label="Satuan">${opsi}</td>
-        <td data-label="Jumlah" class="angka"><div class="qty"><button data-kurang="${i}">−</button><input type="number" min="0" step="any" data-i="${i}" data-f="qty" value="${r.qty}"><button data-tambah="${i}">+</button></div></td>
-        <td data-label="Harga" class="angka">${h ? rupiah(h.harga) : '…'}${h?.diskon_promo > 0 ? `<br><small class="chip oranye">promo -${rupiah(h.diskon_promo)}</small>` : ''}</td>
-        <td data-label="Disk %" class="angka"><input type="number" min="0" max="100" step="any" class="input" style="width:64px;text-align:right" data-i="${i}" data-f="diskon_persen" value="${r.diskon_persen || ''}"></td>
-        <td data-label="Subtotal" class="angka"><b>${h ? rupiah(h.subtotal) : '…'}</b></td>
-        <td class="aksi"><button class="ikon-aksi hapus" data-hapus="${i}">${ikon('hapus')}</button></td></tr>`;
-    }).join('') : '<tr><td colspan="7" class="kosong">Keranjang kosong. Cari obat atau scan barcode.</td></tr>';
+      const opsi = r.bundel_id ? `<span class="kb-tag paket">Paket</span>` : `<select class="input kb-satuan" data-i="${i}" data-f="satuan_id" aria-label="Satuan">${(r.satuanOpsi || []).map(s => `<option value="${s.satuan_id}" ${s.satuan_id === r.satuan_id ? 'selected' : ''}>${esc(s.nama)}</option>`).join('')}</select>`;
+      const tag = (r.stok !== undefined ? `<span class="kb-tag ${r.stok > 0 ? 'stok' : 'habis'}">stok ${angka(r.stok)}</span>` : '') + (r.golongan === 'keras' ? '<span class="kb-tag keras">Obat keras</span>' : '') + (r.resep ? '<span class="kb-tag resep">Resep</span>' : '') + (h?.diskon_promo > 0 ? `<span class="kb-tag promo">Promo −${rupiah(h.diskon_promo)}</span>` : '');
+      return `<div class="kb-item${i === sorot ? ' baru' : ''}"><div class="kb-no">${i + 1}</div>
+        <div class="kb-nama"><b>${esc(r.nama)}</b><div class="kb-tags">${tag}</div><small>${h ? rupiah(h.harga) + ' / satuan' : '…'}</small></div>
+        <div class="kb-sat">${opsi}</div>
+        <div class="qty kb-qty"><button data-kurang="${i}" aria-label="Kurangi">−</button><input type="number" min="0" step="any" data-i="${i}" data-f="qty" value="${r.qty}" aria-label="Jumlah"><button data-tambah="${i}" aria-label="Tambah">+</button></div>
+        <label class="kb-disk" title="Diskon per baris (%)"><input type="number" min="0" max="100" step="any" class="input" data-i="${i}" data-f="diskon_persen" value="${r.diskon_persen || ''}" placeholder="0"><span>%</span></label>
+        <div class="kb-sub"><small>Subtotal</small><b>${h ? rupiah(h.subtotal) : '…'}</b></div>
+        <button class="kb-hapus" data-hapus="${i}" aria-label="Hapus ${esc(r.nama)}">✕</button></div>`;
+    }).join('') : `<div class="kb-kosong"><img src="img/lamlam.png" alt="" width="110"><b>Keranjang masih kosong</b><span>Scan barcode atau cari produk untuk mulai</span></div>`;
+    sorot = -1;
   };
+  // jam di bar atas Kasir (berhenti sendiri saat halaman Kasir ditinggalkan)
+  const jamEl = el.querySelector('[data-jam-kasir]');
+  const jalanJam = () => { if (!jamEl.isConnected) return clearInterval(jamTik); jamEl.textContent = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }); };
+  const jamTik = setInterval(jalanJam, 15000); jalanJam();
   const gambarTotal = () => {
     const h = K.hasil;
     const t = el.querySelector('[data-total]'), tl = el.querySelector('[data-total-layar]'), jb = BIAYA.reduce((a, [f]) => a + Number(K.header[f] || 0), 0);
     tl.textContent = rupiah(K.items.length && h ? h.total : 0); el.querySelector('[data-jml-biaya]').textContent = jb ? rupiah(jb) : '';
+    const hemat = h ? Number(h.diskon_pelanggan || 0) + Number(h.diskon_nota || 0) + Number(h.potongan_voucher || 0) + Number(h.potongan_poin || 0) + (h.items || []).reduce((a, x) => a + Number(x.diskon_promo || 0), 0) : 0;
+    el.querySelector('[data-total-ket]').textContent = !K.items.length ? 'Keranjang masih kosong' : `${K.items.length} produk${hemat > 0 ? ' · hemat ' + rupiah(hemat) : ''}`;
+    if (h?.perlu_resep) el.querySelector('[data-opsi]').open = true;
     if (!h || !K.items.length) { t.innerHTML = '<div class="baris-total besar"><span>TOTAL</span><span>Rp 0</span></div>'; el.querySelector('[data-total-hp]').textContent = 'Rp 0'; return; }
     const r = (l, v, c = '') => v ? `<div class="baris-total ${c}"><span>${l}</span><span>${v}</span></div>` : '';
     t.innerHTML = r('Subtotal', rupiah(h.subtotal)) + (h.diskon_pelanggan > 0 ? r('Diskon pelanggan', '- ' + rupiah(h.diskon_pelanggan)) : '') + (h.diskon_nota > 0 ? r('Diskon nota' + (h.diskon_nota_persen > 0 ? ` ${angka(h.diskon_nota_persen)}%` : ''), '- ' + rupiah(h.diskon_nota)) : '')
@@ -272,8 +294,9 @@ async function tampilKasir(induk) {
 
   async function tambah(p) {
     const ada = K.items.find(r => !r.resep && r.produk_id === p.id && r.satuan_id === (r.satuanDasar));
-    if (ada) { ada.qty = Number(ada.qty) + 1; hitung(); return; }
+    if (ada) { ada.qty = Number(ada.qty) + 1; sorot = K.items.indexOf(ada); hitung(); return; }
     const info = (await infoProduk([p.id]))[p.id];
+    sorot = K.items.length;
     K.items.push({ produk_id: p.id, nama: p.nama, golongan: info?.golongan, satuan_id: info.satuan_id, satuanDasar: info.satuan_id, satuanOpsi: info.satuanOpsi, qty: 1, diskon_persen: 0, stok: p.stok });
     if (p.stok <= 0) toast(`Stok ${p.nama} di sistem habis`, 'galat');
     await hitung();
