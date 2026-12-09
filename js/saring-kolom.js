@@ -1,7 +1,7 @@
 // Filter & urut per kolom (gaya Excel / Apotek Digital) untuk tabel halamanCrud (cfg.saringKolom = true).
 // Kolom bisa memberi k.saring = { jenis: 'teks'|'pilih'|'angka'|'stok'|'ed', f: 'kolom_db', urut, opsi, cepat: [[label, nilai]], kosongF, view: true } atau false.
-import { ambilRef } from './inti.js?v=1.40.0';
-import { esc } from './ui.js?v=1.40.0';
+import { ambilRef } from './inti.js?v=1.41.0';
+import { esc } from './ui.js?v=1.41.0';
 
 const hariIni = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 const tambahHari = (t, n) => { const d = new Date(t + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
