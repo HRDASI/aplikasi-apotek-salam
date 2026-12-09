@@ -641,3 +641,27 @@ body.fokus-kasir .kasir-kiri { min-height: calc(100vh - 110px); }
 .tabel .baris-qris td { background: #f2fbfa; }
 @media (max-width: 900px) { .selisih-baris { grid-template-columns: 1fr auto; } .selisih-baris button { grid-column: 1 / -1; } .kb-dua { grid-template-columns: 1fr; } }
 .kb-dua [data-h=voucher_kode]::placeholder { text-transform: none; font-weight: 600; letter-spacing: 0; }
+
+/* Filter & urut per kolom (v1.35) */
+.th-saring { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font: inherit; color: inherit; padding: 2px 4px; margin: -2px -4px; border-radius: 6px; }
+.th-saring:hover { background: rgba(22,173,166,.12); }
+.th-saring .corong { font-size: 11px; color: var(--teks-2); border: 1px solid var(--garis); border-radius: 5px; padding: 0 4px; line-height: 16px; background: #fff; }
+.th-saring.aktif { color: var(--teal-gelap); }
+.th-saring.aktif .corong { background: var(--teal); border-color: var(--teal); color: #fff; }
+.bar-saring { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: #f2fbfa; border: 1px solid #cdeeea; border-radius: 12px; padding: 8px 12px; margin: 0 0 10px; font-size: 13.5px; }
+.popup-saring { position: fixed; z-index: 3000; width: 280px; background: #fff; border: 1px solid var(--garis); border-radius: 14px; box-shadow: 0 16px 40px rgba(0,0,0,.18); padding: 12px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
+.popup-saring > b { color: var(--teal-gelap); }
+.popup-saring .ps-urut, .popup-saring .ps-aksi { display: flex; gap: 6px; }
+.popup-saring .ps-urut > *, .popup-saring .ps-aksi > * { flex: 1; justify-content: center; }
+.popup-saring .ps-isi { display: flex; flex-direction: column; gap: 8px; }
+.popup-saring label { display: flex; flex-direction: column; gap: 4px; font-weight: 700; font-size: 12.5px; }
+.popup-saring label.cek { flex-direction: row; align-items: center; gap: 8px; font-weight: 600; font-size: 13.5px; }
+.popup-saring .ps-daftar { max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 2px; }
+.popup-saring .ps-dua { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.popup-saring .ps-chip { display: flex; flex-wrap: wrap; gap: 6px; }
+.popup-saring .ps-chip .chip { cursor: pointer; border: 1px solid var(--garis); }
+.popup-saring .ps-cepat { font-size: 12.5px; }
+.popup-saring .input { min-height: 38px; }
+.sel-margin { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.sel-margin i { color: var(--teks-2); font-size: 12px; }
+.popup-saring label.cek { padding: 3px 2px; margin: 0; min-height: 0; } .popup-saring .ps-daftar { gap: 2px; }
