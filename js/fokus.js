@@ -1,13 +1,13 @@
 // Layar penuh Kasir: menu & bar disembunyikan, lalu layar penuh browser (bila didukung) pada sentuhan pertama.
-// Peran Kasir: menyala sejak awal. Pilihan diingat per akun sampai logout.
-import { S } from './inti.js?v=1.32.3';
-import { toast } from './ui.js?v=1.32.3';
+// Semua akun: menyala tiap kali halaman Kasir dibuka. Bila dimatikan, tetap mati sampai meninggalkan halaman Kasir.
+import { S } from './inti.js?v=1.33.0';
+import { toast } from './ui.js?v=1.33.0';
 
 const KUNCI = 'apotek-fokus', akar = document.documentElement;
 const diKasir = () => location.hash.startsWith('#/penjualan/kasir');
-const pilihan = () => { try { const p = JSON.parse(localStorage.getItem(KUNCI) || 'null'); return p && p.uid === S.pengguna?.id ? p.v : null; } catch { return null; } };
+let dimatikan = false;   // dimatikan sementara selama masih di halaman Kasir
 export const peranKasir = () => (S.peran?.nama || '').trim().toLowerCase() === 'kasir';
-export const aktif = () => !!S.pengguna && (pilihan() ?? peranKasir());
+export const aktif = () => !!S.pengguna && !dimatikan;
 const penuhAsli = () => !!document.fullscreenElement;
 const penuhF11 = () => !penuhAsli() && matchMedia('(display-mode: fullscreen)').matches;
 let kunciEsc = false, cetakPada = 0;
@@ -20,21 +20,27 @@ async function masukPenuh() {
 function keluarPenuh() { if (penuhAsli()) document.exitFullscreen().catch(() => {}); }
 
 export function terapkan() {
+  if (!diKasir()) dimatikan = false;
   const ya = aktif() && diKasir();
   document.body.classList.toggle('fokus-kasir', ya);
   document.querySelectorAll('.keluar-fokus').forEach(x => x.remove());
   if (!ya) keluarPenuh();
   // formulir buka sesi belum punya tombolnya
   else if (!document.querySelector('.kasir [data-fokus]')) document.querySelector('[data-konten]')?.insertAdjacentHTML('beforeend', '<button class="tombol kedua kecil keluar-fokus" data-fokus>Keluar layar penuh (Esc)</button>');
-  document.querySelectorAll('.kasir [data-fokus]').forEach(b => { b.textContent = ya ? '⛶ Keluar layar penuh' : '⛶ Layar penuh'; b.title = ya ? 'Esc atau F11' : 'F11'; });
+  document.querySelectorAll('.kasir [data-fokus]').forEach(b => {
+    const t = b.querySelector('[data-fokus-teks]');
+    if (t) { t.textContent = ya ? 'Keluar' : 'Layar penuh'; b.classList.toggle('nyala', ya); }
+    else b.textContent = ya ? '⛶ Keluar layar penuh' : '⛶ Layar penuh';
+    b.title = ya ? 'Keluar layar penuh (Esc)' : 'Layar penuh (F11)';
+  });
 }
 export function atur(v) {
-  try { localStorage.setItem(KUNCI, JSON.stringify({ uid: S.pengguna?.id, v })); } catch { /* abaikan */ }
+  dimatikan = !v;
   if (!v && penuhF11()) toast('Tekan F11 untuk menampilkan kembali taskbar.');
   terapkan();
   if (v) masukPenuh();
 }
-export function lupakan() { try { localStorage.removeItem(KUNCI); } catch { /* abaikan */ } document.body.classList.remove('fokus-kasir'); keluarPenuh(); }
+export function lupakan() { dimatikan = false; try { localStorage.removeItem(KUNCI); } catch { /* abaikan */ } document.body.classList.remove('fokus-kasir'); keluarPenuh(); }
 
 const menyala = () => document.body.classList.contains('fokus-kasir');
 document.addEventListener('click', e => { if (e.target.closest('[data-fokus]')) { e.preventDefault(); atur(!menyala()); } });
