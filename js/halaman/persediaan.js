@@ -1,12 +1,12 @@
 // Persediaan: Daftar Produk (dengan stok & kartu stok), Defecta, Stok Kedaluwarsa, Stok Opname, Penyesuaian, Perpindahan.
-import { rute, sb, S, bisa, ambilSemua } from '../inti.js?v=1.37.0';
-import { ikon } from '../menu.js?v=1.37.0';
-import { esc, angka, rupiah, tanggal, waktu, toast, modal, pesanGalat, judulHalaman, unduhCSV } from '../ui.js?v=1.37.0';
-import { halamanCrud } from '../crud.js?v=1.37.0';
-import { cfgProduk } from './master.js?v=1.37.0';
-import { rutekanDokumen, barisTotal } from '../dokumen.js?v=1.37.0';
-import { ambilKonfig } from './pengaturan.js?v=1.37.0';
-import { bukaCetakLabel } from '../label.js?v=1.37.0';
+import { rute, sb, S, bisa, ambilSemua } from '../inti.js?v=1.38.0';
+import { ikon } from '../menu.js?v=1.38.0';
+import { esc, angka, rupiah, tanggal, waktu, toast, modal, pesanGalat, judulHalaman, unduhCSV } from '../ui.js?v=1.38.0';
+import { halamanCrud } from '../crud.js?v=1.38.0';
+import { cfgProduk } from './master.js?v=1.38.0';
+import { rutekanDokumen, barisTotal } from '../dokumen.js?v=1.38.0';
+import { ambilKonfig } from './pengaturan.js?v=1.38.0';
+import { bukaCetakLabel } from '../label.js?v=1.38.0';
 
 export const JENIS_MUTASI = {
   beli: 'Pembelian', retur_beli: 'Retur pembelian', penyesuaian: 'Penyesuaian', opname: 'Stok opname', pindah_keluar: 'Pindah keluar',
@@ -224,7 +224,7 @@ export function tampilCekHarga(daftar, batas, saran) {
 rute('persediaan/peringatan', async (el, [tab]) => {
   const k = await ambilKonfig();
   const aktif = JENIS_PERINGATAN.some(j => j[0] === tab) ? tab : 'ed';
-  const [jumlah, banner] = await Promise.all([hitungPeringatan(), import('./mutasi.js?v=1.37.0').then(m => m.bannerMutasi()).catch(() => '')]);
+  const [jumlah, banner] = await Promise.all([hitungPeringatan(), import('./mutasi.js?v=1.38.0').then(m => m.bannerMutasi()).catch(() => '')]);
   el.innerHTML = judulHalaman('Peringatan Stok', 'Persediaan / Peringatan Stok', `<button class="tombol kedua" data-csv>${ikon('unduh')} Unduh</button>`) + banner +
     `<div class="kartu"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${JENIS_PERINGATAN.map(([j, l, w]) => `<a href="#/persediaan/peringatan/${j}" class="tombol ${j === aktif ? '' : 'kedua'} kecil">${esc(l)} <span class="chip ${jumlah[j] ? w : ''}" style="margin-left:4px">${jumlah[j]}</span></a>`).join('')}</div>
     <p style="color:var(--teks-2);margin:0 0 10px" data-ket></p>
@@ -275,7 +275,7 @@ const filterGudang = h => ({ gudang_id: h.gudang_id || undefined });
 const kolomGudang = { label: 'Gudang', nilai: r => esc(r.gudang?.nama || 'Utama') };
 
 rutekanDokumen({
-  jenis: 'opname', rute: 'persediaan/opname', judul: 'Stok Opname', satuan: 'Stok Opname', remah: 'Persediaan / Stok Opname', stok: true,
+  jenis: 'opname', rute: 'persediaan/opname/lama', judul: 'Stok Opname (cara lama)', satuan: 'Stok Opname', remah: 'Persediaan / Stok Opname / Cara lama', stok: true,
   tabel: 'stok_opname', tabelItem: 'stok_opname_item', fk: 'opname_id', kunci: 'persediaan.opname',
   labelPosting: 'Selesaikan Opname', pesanPosting: 'Stok sistem akan disamakan dengan jumlah fisik yang diisi. Baris yang jumlah fisiknya kosong tidak diubah. Lanjutkan?',
   statusOpsi: ['draft', 'posting', 'batal'], selectDaftar: '*, gudang:gudang_id(nama)', daftarKolom: [kolomGudang, { label: 'Catatan', nilai: r => esc(r.catatan || '') }],
