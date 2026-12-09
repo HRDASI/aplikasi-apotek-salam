@@ -1,11 +1,11 @@
 // Home: sapaan, ikon modul (HP), ringkasan, aktivitas terakhir, pembaruan aplikasi.
-import { rute, sb, S, bisa, bisaSalahSatu } from '../inti.js?v=1.41.0';
-import { MENU, ITEM, MODUL_HP, LABEL_HP, ikon, NAMA_TAHAP } from '../menu.js?v=1.41.0';
-import { esc, angka, rupiah, waktu, toast, pesanGalat } from '../ui.js?v=1.41.0';
-import { bisaPenuh, tandaiTombolPenuh } from '../fokus.js?v=1.41.0';
+import { rute, sb, S, bisa, bisaSalahSatu } from '../inti.js?v=1.41.1';
+import { MENU, ITEM, MODUL_HP, LABEL_HP, ikon, NAMA_TAHAP } from '../menu.js?v=1.41.1';
+import { esc, angka, rupiah, waktu, toast, pesanGalat } from '../ui.js?v=1.41.1';
+import { bisaPenuh, tandaiTombolPenuh } from '../fokus.js?v=1.41.1';
 
 export const PEMBARUAN = [
-  ['2026-12-10', 'Defecta baru: daftar barang yang perlu dibelanjakan. Penjualan tertolak karena stok habis atau tidak dijual otomatis masuk Defecta, karyawan bisa mencatat dari HP (+ Catat defecta), dan tahapnya berubah sendiri: Perlu dipesan → Masuk rencana → Dipesan (SP) → Sudah datang. Monitor Belanja ikut mengingatkan defecta yang belum dipesan. Kepala HP lebih rapi dan tampilan tablet menyesuaikan otomatis.'],
+  ['2026-12-10', 'Defecta baru: daftar barang yang perlu dibelanjakan. Penjualan tertolak karena stok habis atau tidak dijual otomatis masuk Defecta, karyawan bisa mencatat dari HP (+ Catat defecta), dan tahapnya berubah sendiri: Perlu dipesan → Masuk rencana → Dipesan (SP) → Sudah datang. Monitor Belanja ikut mengingatkan defecta yang belum dipesan. Kepala HP lebih rapi dan tampilan tablet menyesuaikan otomatis. Sapaan di Home HP kini cukup satu (kartu sapaan bersama Si Lamlam).'],
   ['2026-12-10', 'Dashboard baru di Home (di bawah sapaan dan target): ringkasan penjualan berwarna, grafik periode ini vs sebelumnya, penjualan per kasir, produk terlaris, pelanggan terloyal, Cashflow, Beban SDM dengan peringatan batas ideal, dan Monitor Belanja (kemampuan belanja, hari stok, produk laris yang belum dipesan). Tiap bagian tampil sesuai centang sub menu Dashboard di Peran & Hak Akses. Tampilan HP baru (gaya Lembut) dan grafik Dashboard laptop berwarna.'],
   ['2026-12-10', 'Stok Opname: karyawan bisa memulai SO sendiri dari HP per rak. Pilih rak lalu tekan Mulai; kalau rak itu sudah di-SO teman, otomatis ikut sesi yang sama. Verifikasi tetap oleh admin.'],
   ['2026-12-09', 'Stok Opname baru: tim menghitung di HP per rak (scan barcode kamera, tombol −/+ per batch, tetap jalan saat sinyal hilang) tanpa melihat stok sistem. Admin di laptop memantau progres, minta hitung ulang, isi penyebab selisih, lalu Verifikasi (stok baru berubah di sini, bisa dibatalkan). Setiap hitungan tercatat atas nama petugas beserta ketelitiannya.'],
@@ -68,7 +68,7 @@ rute('home', async el => {
     </div>`;
   const isi = (s, f) => { const x = el.querySelector(s); if (x) f(x); };
   el.querySelector('[data-ikon-semua]')?.addEventListener('click', e => { const b = e.currentTarget; b.previousElementSibling.classList.toggle('ringkas'); b.classList.toggle('buka'); b.querySelector('span').textContent = b.classList.contains('buka') ? 'Ringkas menu' : 'Lihat semua menu'; });
-  import('./monitor.js?v=1.41.0').then(m => isi('[data-dashboard-home]', x => m.pasangDashboard(x, { kondisi: !lihatStok }))).catch(() => {});
+  import('./monitor.js?v=1.41.1').then(m => isi('[data-dashboard-home]', x => m.pasangDashboard(x, { kondisi: !lihatStok }))).catch(() => {});
 
   if (bisaSalahSatu(['pembelian.program', 'akses.program_ubah', 'akses.program_nominal'])) sb.rpc('ringkas_program').then(({ data: p }) => {
     const k = p ? [[p.segera, 'segera berakhir', 'oranye'], [p.target, 'target belum tercapai', 'oranye'], [p.perlu_cek, 'perlu dicek masih berlaku', 'oranye'], [p.lewat, 'insentif lewat tempo', 'merah'], [p.insentif - p.lewat, 'insentif belum diterima', '']].filter(x => x[0] > 0) : [];
@@ -155,7 +155,7 @@ rute('home', async el => {
     });
   }
   if (bisa('pengaturan.cadangan')) sb.rpc('status_cadangan').then(({ data }) => { if (data?.terlambat) isi('[data-cadangan]', x => { x.innerHTML = '<p class="pesan galat">Cadangan data belum berjalan lebih dari 14 jam. <a href="#/pengaturan/cadangan">Periksa</a></p>'; }); });
-  import('../beranda.js?v=1.41.0').then(m => { const w = el.querySelector('[data-beranda]'); if (w) m.pasangBeranda(w); }).catch(() => isi('[data-beranda]', w => { w.innerHTML = ''; }));
+  import('../beranda.js?v=1.41.1').then(m => { const w = el.querySelector('[data-beranda]'); if (w) m.pasangBeranda(w); }).catch(() => isi('[data-beranda]', w => { w.innerHTML = ''; }));
   // tiap blok dimuat sendiri-sendiri; yang lambat/gagal tidak menahan yang lain
   if (lihatJual) (async () => {
     const ambil = async t => { const { data, error } = await sb.rpc('lap_penjualan', { p_dari: t, p_sampai: t, p_kelompok: 'total', p_outlet: null }); if (error) throw error; return data[0] || { trx: 0, netto: 0, laba: 0 }; };
@@ -164,7 +164,7 @@ rute('home', async el => {
       <div><small>Transaksi</small><b>${angka(h.trx)}</b><span>kemarin ${angka(k.trx)}</span></div>
       ${bisa('keuangan.laba') ? `<div><small>Laba kotor</small><b>${rupiah(h.laba)}</b><span>kemarin ${rupiah(k.laba)}</span></div>` : `<div><small>Rata-rata per nota</small><b>${rupiah(Number(h.trx) ? h.netto / h.trx : 0)}</b><span>&nbsp;</span></div>`}`; });
   })().catch(() => isi('[data-hari]', x => { x.innerHTML = '<p class="kosong">Ringkasan belum bisa dimuat.</p>'; }));
-  if (lihatStok) import('./persediaan.js?v=1.41.0').then(m => m.hitungPeringatan()).then(j => isi('[data-perhatian]', x => {
+  if (lihatStok) import('./persediaan.js?v=1.41.1').then(m => m.hitungPeringatan()).then(j => isi('[data-perhatian]', x => {
     x.innerHTML = Object.values(j).some(Boolean) ? JENIS.map(([k, l, w]) => `<a href="#/persediaan/peringatan/${k}" class="statistik ${j[k] ? w : 'aman'}"><small>${esc(l)}</small><b>${j[k] ? angka(j[k]) : '✓'}</b></a>`).join('') : '<p class="aman-semua">✓ Semua stok aman, tidak ada yang perlu ditindaklanjuti.</p>';
   })).catch(() => isi('[data-perhatian]', x => { x.textContent = 'Peringatan belum bisa dimuat.'; }));
   sb.from('log_aktivitas').select('waktu,keterangan,aksi').eq('pengguna_id', S.pengguna.id).order('waktu', { ascending: false }).limit(5).then(({ data }) => isi('[data-akt]', x => {
