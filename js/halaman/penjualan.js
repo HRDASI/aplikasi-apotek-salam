@@ -1,17 +1,17 @@
 // Penjualan: Kasir (dengan sesi), Pesanan, Daftar, Retur, Tertolak, QRIS, Riwayat Sesi, cetak struk.
-import { rute, sb, S, bisa, lihatNominal, ambilRef, ambilSemua, muatSesi, KONEKSI, HOOK, atauOffline, putusJaringan } from '../inti.js?v=1.32.2';
-import * as OFF from '../offline.js?v=1.32.2';
-import { ikon } from '../menu.js?v=1.32.2';
-import { esc, angka, rupiah, tanggal, waktu, toast, modal, konfirmasi, pesanGalat, judulHalaman, unduhCSV, bacaForm } from '../ui.js?v=1.32.2';
-import { pasangCariProduk, infoProduk, chipStatus } from '../dokumen.js?v=1.32.2';
-import { halamanCrud } from '../crud.js?v=1.32.2';
-import { ambilKonfig } from './pengaturan.js?v=1.32.2';
-import { cetakStrukHtml, bacaPrinter } from '../cetak.js?v=1.32.2';
-import { UJI } from '../config.js?v=1.32.2';
-import { isiNota, teksNota } from '../struk.js?v=1.32.2';
-import { ambilResep, cetakEtiket } from './pelayanan.js?v=1.32.2';
-import { bukaRetur, polaNota } from './retur.js?v=1.32.2';
-import { barcodeHtml } from '../label.js?v=1.32.2';
+import { rute, sb, S, bisa, lihatNominal, ambilRef, ambilSemua, muatSesi, KONEKSI, HOOK, atauOffline, putusJaringan } from '../inti.js?v=1.32.3';
+import * as OFF from '../offline.js?v=1.32.3';
+import { ikon } from '../menu.js?v=1.32.3';
+import { esc, angka, rupiah, tanggal, waktu, toast, modal, konfirmasi, pesanGalat, judulHalaman, unduhCSV, bacaForm } from '../ui.js?v=1.32.3';
+import { pasangCariProduk, infoProduk, chipStatus } from '../dokumen.js?v=1.32.3';
+import { halamanCrud } from '../crud.js?v=1.32.3';
+import { ambilKonfig } from './pengaturan.js?v=1.32.3';
+import { cetakStrukHtml, bacaPrinter } from '../cetak.js?v=1.32.3';
+import { UJI } from '../config.js?v=1.32.3';
+import { isiNota, teksNota } from '../struk.js?v=1.32.3';
+import { ambilResep, cetakEtiket } from './pelayanan.js?v=1.32.3';
+import { bukaRetur, polaNota } from './retur.js?v=1.32.3';
+import { barcodeHtml } from '../label.js?v=1.32.3';
 
 const hariIni = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 const awalBulan = () => hariIni().slice(0, 8) + '01';
