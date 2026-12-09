@@ -1,9 +1,9 @@
 // Label barcode/harga produk. Digambar langsung pada titik printer (203 dpi) supaya garis barcode tetap tajam dan terbaca scanner.
-import { S } from './inti.js?v=1.32.1';
-import { ikon } from './menu.js?v=1.32.1';
-import { esc, rupiah, toast, modal, pesanGalat } from './ui.js?v=1.32.1';
-import { bacaPrinter, cetakLabelPng } from './cetak.js?v=1.32.1';
-import { pasangCariProduk } from './dokumen.js?v=1.32.1';
+import { S } from './inti.js?v=1.32.2';
+import { ikon } from './menu.js?v=1.32.2';
+import { esc, rupiah, toast, modal, pesanGalat } from './ui.js?v=1.32.2';
+import { bacaPrinter, cetakLabelPng } from './cetak.js?v=1.32.2';
+import { pasangCariProduk } from './dokumen.js?v=1.32.2';
 
 let janji;
 function muatJsBarcode() {
