@@ -1,8 +1,8 @@
 // Master Data, Kontak, Multi Outlet, Metode Pembayaran: memakai halamanCrud.
-import { rute, sb, ambilRef } from '../inti.js?v=1.34.1';
-import { halamanCrud } from '../crud.js?v=1.34.1';
-import { esc, rupiah, angka, toast } from '../ui.js?v=1.34.1';
-import { bukaKartu } from './member.js?v=1.34.1';
+import { rute, sb, ambilRef } from '../inti.js?v=1.35.0';
+import { halamanCrud } from '../crud.js?v=1.35.0';
+import { esc, rupiah, angka, toast } from '../ui.js?v=1.35.0';
+import { bukaKartu } from './member.js?v=1.35.0';
 
 export const GOLONGAN = [
   ['bebas', 'Obat Bebas'], ['bebas_terbatas', 'Obat Bebas Terbatas'], ['keras', 'Obat Keras (K)'], ['okt', 'OKT'],
@@ -47,7 +47,21 @@ function saatBukaProduk(m) {
     const b = Number(beli.value), j = Number(jual.value);
     info.textContent = b > 0 && j > 0 ? `Margin ${angka(((j - b) / b) * 100)}% (untung ${rupiah(j - b)} per satuan dasar)` : '';
   };
-  beli.oninput = jual.oninput = hitung; hitung();
+  // Margin jual: harga jual = beli x (1 + margin), dibulatkan naik ke Rp 500 (sama dengan harga_dari_margin di SQL 29)
+  const mj = m.querySelector('[name=margin_jual]');
+  const dariMargin = () => { const b = Number(beli.value), p = mj.value === '' ? null : Number(mj.value); if (b > 0 && p !== null) { jual.value = Math.ceil(b * (1 + p / 100) / 500) * 500; } hitung(); };
+  beli.oninput = () => mj?.value !== '' && mj ? dariMargin() : hitung();
+  jual.oninput = hitung;
+  if (mj) mj.oninput = dariMargin;
+  hitung();
+}
+
+// Kolom Margin di daftar: margin yang disetel (tebal) + margin sebenarnya dari harga beli & jual
+function tampilMargin(r) {
+  const a = r.margin_aktual === null || r.margin_aktual === undefined ? null : Number(r.margin_aktual), set = r.margin_jual === null || r.margin_jual === undefined ? null : Number(r.margin_jual);
+  if (a === null && set === null) return '<span style="color:var(--teks-2)">–</span>';
+  const w = a === null ? '' : a < 10 ? 'merah' : a <= 20 ? 'oranye' : 'hijau';
+  return `<span class="sel-margin">${set !== null ? `<b>${angka(set)}%</b>` : '<i>belum disetel</i>'}${a !== null ? `<span class="chip ${w}" title="Margin sebenarnya (harga jual − harga beli) ÷ harga beli">${angka(a)}%</span>` : ''}</span>`;
 }
 
 async function simpanSatuanLain(id, m) {
@@ -72,8 +86,14 @@ const kolomProduk = [
   { f: 'satuan_id', label: 'Satuan Dasar', tipe: 'ref', ref: 'satuan', wajib: true, bantu: 'Satuan terkecil yang dijual, mis. Tablet.' },
   { f: 'rak_id', label: 'Rak', tipe: 'ref', ref: 'rak', daftar: false },
   { f: 'pajak_id', label: 'Pajak', tipe: 'ref', ref: 'pajak', daftar: false },
-  { f: 'harga_beli', label: 'Harga Beli', tipe: 'uang', min: 0, bantu: 'Per satuan dasar, sudah termasuk PPN.' },
+  { f: 'harga_beli', label: 'Harga Beli', tipe: 'uang', min: 0, bantu: 'Per satuan dasar, sudah termasuk PPN.',
+    tampil: r => Number(r.harga_beli) > 0 ? rupiah(r.harga_beli) : '<span class="chip oranye" title="Harga beli belum diisi">Rp 0</span>',
+    saring: { cepat: [['Masih Rp 0', { min: 0, max: 0 }], ['Sudah diisi', { min: 0.01 }]] } },
+  { f: 'margin_jual', label: 'Margin Jual (%)', tipe: 'persen', daftar: false, min: 0,
+    bantu: 'Isi untuk menghitung harga jual otomatis: harga beli × (1 + margin), dibulatkan naik ke Rp 500. Bila harga beli naik dari faktur, harga jual ikut naik.' },
   { f: 'harga_jual', label: 'Harga Jual', tipe: 'uang', min: 0, wajib: true },
+  { f: 'margin_aktual', label: 'Margin', tipe: 'persen', form: false, tampil: tampilMargin,
+    saring: { kosongF: 'margin_jual', labelKosong: 'Margin belum disetel', cepat: [['Minus / < 10%', { max: 9.99 }], ['10–20%', { min: 10, max: 20 }], ['> 20%', { min: 20.01 }], ['Belum disetel', { kosong: true }]] } },
   { f: 'stok_min', label: 'Stok Minimum', tipe: 'angka', min: 0, daftar: false },
   { f: 'stok_maks', label: 'Stok Maksimum', tipe: 'angka', min: 0, daftar: false },
   { f: 'wajib_resep', label: 'Wajib resep dokter', tipe: 'bool', daftar: false },
@@ -85,7 +105,7 @@ const kolomProduk = [
 ];
 export const cfgProduk = (judul, remah) => ({
   judul, remah, tabel: 'produk', satuan: 'Produk', kunciTulis: ['master.produk', 'persediaan.produk'],
-  kolom: kolomProduk, cari: ['nama', 'kode', 'barcode', 'nama_generik'], filterAktif: true, ukuranForm: 'besar',
+  kolom: [...kolomProduk], cari: ['nama', 'kode', 'barcode', 'nama_generik'], filterAktif: true, ukuranForm: 'besar', saringKolom: true,
   bawaan: { golongan: 'bebas', aktif: true },
   ekstraForm: satuanLainHtml, saatBukaForm: saatBukaProduk, setelahSimpan: simpanSatuanLain,
 });
