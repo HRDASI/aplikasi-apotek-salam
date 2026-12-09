@@ -1,9 +1,9 @@
 // Dashboard monitor: ringkasan di Home (di bawah isi beranda) + blok Cashflow, Beban SDM, Monitor Belanja
 // yang juga dipakai halaman Dashboard laptop. Tiap bagian tampil sesuai sub menu Dashboard di hak akses.
-import { bisa, bisaSalahSatu } from '../inti.js?v=1.41.0';
-import { esc, angka, rupiah, toast, pesanGalat } from '../ui.js?v=1.41.0';
-import { rpc, PERIODE } from '../tabel.js?v=1.41.0';
-import { grafikSeri, grafikKolom, grafikDonat, meter, WARNA } from '../grafik.js?v=1.41.0';
+import { bisa, bisaSalahSatu } from '../inti.js?v=1.41.1';
+import { esc, angka, rupiah, toast, pesanGalat } from '../ui.js?v=1.41.1';
+import { rpc, PERIODE } from '../tabel.js?v=1.41.1';
+import { grafikSeri, grafikKolom, grafikDonat, meter, WARNA } from '../grafik.js?v=1.41.1';
 
 const bln = b => new Date(b + '-01T00:00:00').toLocaleDateString('id-ID', { month: 'short', year: '2-digit' });
 const blnPanjang = b => new Date(b + '-01T00:00:00').toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
@@ -73,7 +73,7 @@ export function blokBelanja(d, g) {
 export function klikBelanja(e) {
   if (!e.target.closest('[data-bd-rencana]')) return;
   if (!terlewatAkhir.length) return;
-  import('./persediaan.js?v=1.41.0').then(m => m.kirimRencana(terlewatAkhir.map(r => ({ produk_id: r.produk_id, qty: Number(r.saran) })))).catch(x => toast(pesanGalat(x), 'galat'));
+  import('./persediaan.js?v=1.41.1').then(m => m.kirimRencana(terlewatAkhir.map(r => ({ produk_id: r.produk_id, qty: Number(r.saran) })))).catch(x => toast(pesanGalat(x), 'galat'));
 }
 
 // ---------- Ringkasan penjualan (Home) ----------
@@ -104,7 +104,7 @@ export function pasangDashboard(wadah, { kondisi = true } = {}) {
   const muatJual = () => { const ini = ++ke, [a, b] = PERIODE[per][1](); return isi('[data-bd-jual]', async () => { const d = await rpc('dash_beranda', { p_dari: a, p_sampai: b, p_outlet: null }); if (ini !== ke) throw new Error('batal'); return d; }, blokJual); };
   if (A.ringkas || A.jual || A.kasir) muatJual();
   wadah.querySelector('[data-bd-per]')?.addEventListener('change', e => { per = e.target.value; localStorage.setItem('bd-periode', per); muatJual(); });
-  if (A.sedia && kondisi) isi('[data-bd-kondisi]', () => import('./persediaan.js?v=1.41.0').then(m => m.hitungPeringatan()), j => `<h4 class="bd-sub">Kondisi Produk</h4><div class="bd-kondisi">${[['ed', 'Hampir / sudah ED', 'merah'], ['rugi', 'Berpotensi rugi', 'merah'], ['menipis', 'Stok menipis', 'oranye'], ['habis', 'Stok habis', 'oranye']].map(([k, l, w]) => `<a class="kartu ${j[k] ? w : 'aman'}" href="#/persediaan/peringatan/${k}"><span>${l} ›</span><b>${j[k] ? angka(j[k]) : '✓'}</b><small>produk</small></a>`).join('')}</div>`);
+  if (A.sedia && kondisi) isi('[data-bd-kondisi]', () => import('./persediaan.js?v=1.41.1').then(m => m.hitungPeringatan()), j => `<h4 class="bd-sub">Kondisi Produk</h4><div class="bd-kondisi">${[['ed', 'Hampir / sudah ED', 'merah'], ['rugi', 'Berpotensi rugi', 'merah'], ['menipis', 'Stok menipis', 'oranye'], ['habis', 'Stok habis', 'oranye']].map(([k, l, w]) => `<a class="kartu ${j[k] ? w : 'aman'}" href="#/persediaan/peringatan/${k}"><span>${l} ›</span><b>${j[k] ? angka(j[k]) : '✓'}</b><small>produk</small></a>`).join('')}</div>`);
   if (A.kas) isi('[data-bd-kas]', () => rpc('dash_cashflow', { p_outlet: null }), blokKas);
   if (A.sdm) isi('[data-bd-sdm]', () => rpc('dash_sdm', { p_outlet: null }), blokSdm);
   if (A.beli) isi('[data-bd-beli]', () => Promise.all([rpc('dash_belanja', { p_outlet: null }), rpc('dash_defecta', { p_outlet: null }).catch(() => null)]).then(([b, df]) => ({ ...b, defecta: df })), blokBelanja);
