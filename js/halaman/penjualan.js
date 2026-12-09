@@ -1,17 +1,17 @@
 // Penjualan: Kasir (dengan sesi), Pesanan, Daftar, Retur, Tertolak, QRIS, Riwayat Sesi, cetak struk.
-import { rute, sb, S, bisa, lihatNominal, ambilRef, ambilSemua, muatSesi, KONEKSI, HOOK, atauOffline, putusJaringan } from '../inti.js?v=1.35.0';
-import * as OFF from '../offline.js?v=1.35.0';
-import { ikon } from '../menu.js?v=1.35.0';
-import { esc, angka, rupiah, tanggal, waktu, toast, modal, konfirmasi, pesanGalat, judulHalaman, unduhCSV, bacaForm } from '../ui.js?v=1.35.0';
-import { pasangCariProduk, infoProduk, chipStatus } from '../dokumen.js?v=1.35.0';
-import { halamanCrud } from '../crud.js?v=1.35.0';
-import { ambilKonfig } from './pengaturan.js?v=1.35.0';
-import { cetakStrukHtml, bacaPrinter } from '../cetak.js?v=1.35.0';
-import { UJI } from '../config.js?v=1.35.0';
-import { isiNota, teksNota } from '../struk.js?v=1.35.0';
-import { ambilResep, cetakEtiket } from './pelayanan.js?v=1.35.0';
-import { bukaRetur, polaNota } from './retur.js?v=1.35.0';
-import { barcodeHtml } from '../label.js?v=1.35.0';
+import { rute, sb, S, bisa, lihatNominal, ambilRef, ambilSemua, muatSesi, KONEKSI, HOOK, atauOffline, putusJaringan } from '../inti.js?v=1.37.0';
+import * as OFF from '../offline.js?v=1.37.0';
+import { ikon } from '../menu.js?v=1.37.0';
+import { esc, angka, rupiah, tanggal, waktu, toast, modal, konfirmasi, pesanGalat, judulHalaman, unduhCSV, bacaForm } from '../ui.js?v=1.37.0';
+import { pasangCariProduk, infoProduk, chipStatus } from '../dokumen.js?v=1.37.0';
+import { halamanCrud } from '../crud.js?v=1.37.0';
+import { ambilKonfig } from './pengaturan.js?v=1.37.0';
+import { cetakStrukHtml, bacaPrinter } from '../cetak.js?v=1.37.0';
+import { UJI } from '../config.js?v=1.37.0';
+import { isiNota, teksNota } from '../struk.js?v=1.37.0';
+import { ambilResep, cetakEtiket } from './pelayanan.js?v=1.37.0';
+import { bukaRetur, polaNota } from './retur.js?v=1.37.0';
+import { barcodeHtml } from '../label.js?v=1.37.0';
 
 const hariIni = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 const awalBulan = () => hariIni().slice(0, 8) + '01';
@@ -301,6 +301,17 @@ async function tampilKasir(induk) {
   async function tambah(p) {
     const ada = K.items.find(r => !r.resep && r.produk_id === p.id && r.satuan_id === (r.satuanDasar));
     if (ada) { ada.qty = Number(ada.qty) + 1; sorot = K.items.indexOf(ada); hitung(); return; }
+    // SOP produk tidak bisa dijual: cek ke server (offline dilewati; server tetap menjaga saat bayar)
+    if (!KONEKSI.putus) {
+      const { data: c, error: ec } = await sb.rpc('cek_jual', { p_produk: p.id });
+      if (!ec && c && !c.boleh) {
+        modal({ judul: c.perlu_izin ? '⏳ Perlu persetujuan' : '🚫 Tidak bisa dijual', ukuran: 'kecil',
+          isi: `<p style="margin-top:0"><b>${esc(p.nama)}</b></p><p>${esc(c.teks)}.</p>
+            <p style="color:var(--teks-2);font-size:13px;margin-bottom:0">${c.perlu_izin ? 'Permintaan sudah dikirim ke Purchase / Pemilik. Coba lagi setelah disetujui.' : 'Sudah dicatat di Penjualan Tertolak dan dilaporkan ke Purchase / Pemilik.'}</p>`,
+          tombol: [{ teks: 'Mengerti' }] });
+        return;
+      }
+    }
     const info = (await infoProduk([p.id]))[p.id];
     sorot = K.items.length;
     K.items.push({ produk_id: p.id, nama: p.nama, golongan: info?.golongan, satuan_id: info.satuan_id, satuanDasar: info.satuan_id, satuanOpsi: info.satuanOpsi, qty: 1, diskon_persen: 0, stok: p.stok });
@@ -349,7 +360,7 @@ async function tampilKasir(induk) {
     if (b.hasAttribute('data-member') || b.hasAttribute('data-jadi-member')) {
       e.preventDefault();
       if (KONEKSI.putus) return toast('Daftar member butuh internet', 'galat');
-      const { daftarMember } = await import('./member.js?v=1.35.0');
+      const { daftarMember } = await import('./member.js?v=1.37.0');
       daftarMember(p => { K.pelanggan = { id: p.id, nama: p.nama, telp: p.telp, kode: p.kode, member: true, stamp: p.stamp }; tampilKasir_(); }, b.hasAttribute('data-jadi-member') ? K.pelanggan : null);
     }
     if (b.hasAttribute('data-lepas-resep')) { e.preventDefault(); K = kosongkan(); tampilKasir_(); }
