@@ -1,9 +1,9 @@
 // Akuntansi: Daftar Akun, Buku Besar & Jurnal, Aktiva Tetap; Laporan Keuangan (laba rugi, neraca, arus kas).
-import { rute, sb, S, bisa } from '../inti.js?v=1.41.2';
-import { ikon } from '../menu.js?v=1.41.2';
-import { esc, rupiah, tanggal, toast, modal, konfirmasi, pesanGalat, judulHalaman } from '../ui.js?v=1.41.2';
-import { rpc, hariIni, geserHari, barPeriode, tabelHtml, unduhTabel, cetakHtml } from '../tabel.js?v=1.41.2';
-import { akunKas, opsiKas } from './keuangan.js?v=1.41.2';
+import { rute, sb, S, bisa } from '../inti.js?v=1.41.3';
+import { ikon } from '../menu.js?v=1.41.3';
+import { esc, rupiah, tanggal, toast, modal, konfirmasi, pesanGalat, judulHalaman } from '../ui.js?v=1.41.3';
+import { rpc, hariIni, geserHari, barPeriode, tabelHtml, unduhTabel, cetakHtml } from '../tabel.js?v=1.41.3';
+import { akunKas, opsiKas } from './keuangan.js?v=1.41.3';
 
 const TIPE = [['aset', 'Aset'], ['kewajiban', 'Kewajiban'], ['ekuitas', 'Ekuitas'], ['pendapatan', 'Pendapatan'], ['hpp', 'HPP'], ['beban', 'Beban']];
 const galat = (el, e) => { el.innerHTML = `<p class="pesan galat">${esc(pesanGalat(e))}</p>`; };
