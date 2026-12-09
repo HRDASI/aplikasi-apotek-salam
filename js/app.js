@@ -1,22 +1,22 @@
-import { sb, S, RUTE, rute, bisa, bisaSalahSatu, DOMAIN_AKUN, VERSI } from './inti.js?v=1.32.1';
-import { MENU, ITEM, ikon } from './menu.js?v=1.32.1';
-import { $, $$, esc, toast, modal, pesanGalat } from './ui.js?v=1.32.1';
-import './halaman/home.js?v=1.32.1';
-import { muatSesi, KONEKSI, cekServer, putusJaringan } from './inti.js?v=1.32.1';
-import * as OFF from './offline.js?v=1.32.1';
-import * as FOKUS from './fokus.js?v=1.32.1';
-import { halamanSegera } from './halaman/home.js?v=1.32.1';
+import { sb, S, RUTE, rute, bisa, bisaSalahSatu, DOMAIN_AKUN, VERSI } from './inti.js?v=1.32.2';
+import { MENU, ITEM, ikon } from './menu.js?v=1.32.2';
+import { $, $$, esc, toast, modal, pesanGalat } from './ui.js?v=1.32.2';
+import './halaman/home.js?v=1.32.2';
+import { muatSesi, KONEKSI, cekServer, putusJaringan } from './inti.js?v=1.32.2';
+import * as OFF from './offline.js?v=1.32.2';
+import * as FOKUS from './fokus.js?v=1.32.2';
+import { halamanSegera } from './halaman/home.js?v=1.32.2';
 
 // Kode tiap modul baru diunduh saat menunya dibuka, supaya aplikasi cepat terbuka.
-const muatMaster = () => import('./halaman/master.js?v=1.32.1'), muatJual = () => import('./halaman/penjualan.js?v=1.32.1'), muatLaporan = () => Promise.all([import('./halaman/laporan.js?v=1.32.1'), import('./halaman/akuntansi.js?v=1.32.1'), import('./halaman/presensi.js?v=1.32.1'), import('./halaman/shift.js?v=1.32.1')]);
-const muatPresensi = () => import('./halaman/presensi.js?v=1.32.1');
-const muatStok = () => import('./halaman/persediaan.js?v=1.32.1');
-const muatMutasi = () => import('./halaman/mutasi.js?v=1.32.1');
+const muatMaster = () => import('./halaman/master.js?v=1.32.2'), muatJual = () => import('./halaman/penjualan.js?v=1.32.2'), muatLaporan = () => Promise.all([import('./halaman/laporan.js?v=1.32.2'), import('./halaman/akuntansi.js?v=1.32.2'), import('./halaman/presensi.js?v=1.32.2'), import('./halaman/shift.js?v=1.32.2')]);
+const muatPresensi = () => import('./halaman/presensi.js?v=1.32.2');
+const muatStok = () => import('./halaman/persediaan.js?v=1.32.2');
+const muatMutasi = () => import('./halaman/mutasi.js?v=1.32.2');
 const MODUL = {
-  master: muatMaster, kontak: muatMaster, outlet: () => Promise.all([muatMaster(), muatMutasi()]), pengaturan: () => Promise.all([import('./halaman/pengaturan.js?v=1.32.1'), muatMaster(), import('./halaman/offline.js?v=1.32.1'), import('./halaman/impor.js?v=1.32.1'), import('./halaman/cadangan.js?v=1.32.1'), import('./halaman/beranda-kelola.js?v=1.32.1'), import('./halaman/struk.js?v=1.32.1'), import('./halaman/ekspor.js?v=1.32.1'), muatPresensi()]),
-  pengguna: () => Promise.all([import('./halaman/pengguna.js?v=1.32.1'), muatJual(), muatPresensi()]), penjualan: muatJual, pelayanan: () => Promise.all([import('./halaman/pelayanan.js?v=1.32.1'), import('./halaman/asisten.js?v=1.32.1')]), persediaan: muatStok,
-  pembelian: () => Promise.all([import('./halaman/pembelian.js?v=1.32.1'), import('./halaman/program.js?v=1.32.1')]), konsinyasi: () => import('./halaman/konsinyasi.js?v=1.32.1'), promo: () => Promise.all([import('./halaman/promo.js?v=1.32.1'), import('./halaman/member.js?v=1.32.1')]),
-  panduan: () => import('./halaman/panduan.js?v=1.32.1'), crm: () => import('./halaman/crm.js?v=1.32.1'), online: () => import('./halaman/online.js?v=1.32.1'), gaji: () => import('./halaman/gaji.js?v=1.32.1'), kpi: () => import('./halaman/kpi.js?v=1.32.1'), keuangan: () => import('./halaman/keuangan.js?v=1.32.1'), akuntansi: () => import('./halaman/akuntansi.js?v=1.32.1'), laporan: muatLaporan, analisis: muatLaporan, dashboard: () => import('./halaman/dashboard.js?v=1.32.1'),
+  master: muatMaster, kontak: muatMaster, outlet: () => Promise.all([muatMaster(), muatMutasi()]), pengaturan: () => Promise.all([import('./halaman/pengaturan.js?v=1.32.2'), muatMaster(), import('./halaman/offline.js?v=1.32.2'), import('./halaman/impor.js?v=1.32.2'), import('./halaman/cadangan.js?v=1.32.2'), import('./halaman/beranda-kelola.js?v=1.32.2'), import('./halaman/struk.js?v=1.32.2'), import('./halaman/ekspor.js?v=1.32.2'), muatPresensi()]),
+  pengguna: () => Promise.all([import('./halaman/pengguna.js?v=1.32.2'), muatJual(), muatPresensi()]), penjualan: muatJual, pelayanan: () => Promise.all([import('./halaman/pelayanan.js?v=1.32.2'), import('./halaman/asisten.js?v=1.32.2')]), persediaan: muatStok,
+  pembelian: () => Promise.all([import('./halaman/pembelian.js?v=1.32.2'), import('./halaman/program.js?v=1.32.2')]), konsinyasi: () => import('./halaman/konsinyasi.js?v=1.32.2'), promo: () => Promise.all([import('./halaman/promo.js?v=1.32.2'), import('./halaman/member.js?v=1.32.2')]),
+  panduan: () => import('./halaman/panduan.js?v=1.32.2'), crm: () => import('./halaman/crm.js?v=1.32.2'), online: () => import('./halaman/online.js?v=1.32.2'), gaji: () => import('./halaman/gaji.js?v=1.32.2'), kpi: () => import('./halaman/kpi.js?v=1.32.2'), keuangan: () => import('./halaman/keuangan.js?v=1.32.2'), akuntansi: () => import('./halaman/akuntansi.js?v=1.32.2'), laporan: muatLaporan, analisis: muatLaporan, dashboard: () => import('./halaman/dashboard.js?v=1.32.2'),
 };
 
 const app = $('#app');
@@ -38,6 +38,15 @@ function layarMasuk(pesan = '') {
   </form></div>`;
   const f = $('form', app);
   isiPilihanShift($('[data-shift]', f));
+  // Pemilik otomatis "Tanpa shift", kecuali shift dipilih sendiri di formulir.
+  // Di perangkat ini, username Pemilik yang pernah masuk langsung menampilkan "Tanpa shift".
+  let shiftDiubah = false;
+  f.s.addEventListener('change', () => { shiftDiubah = true; });
+  f.u.addEventListener('input', () => {
+    if (shiftDiubah) return;
+    if (pemilikDiSini(f.u.value)) f.s.value = ''; else if (f.s.dataset.otomatis) f.s.value = f.s.dataset.otomatis;
+  });
+  const shiftOtomatis = akses => !shiftDiubah && (akses || []).includes('*');
   f.onsubmit = async e => {
     e.preventDefault();
     const b = $('button', f); b.disabled = true; b.textContent = 'Memeriksa...';
@@ -48,6 +57,8 @@ function layarMasuk(pesan = '') {
     const masukLokal = async () => {
       try {
         const p = await OFF.masukOffline(u, f.p.value);
+        if (shiftOtomatis(p.peran.akses)) f.s.value = '';
+        ingatPemilik(u, (p.peran.akses || []).includes('*'));
         if (!f.s.value && !(p.peran.akses.includes('*') || p.peran.akses.includes('akses.tanpa_shift'))) return salah('Pilih shift dulu.');
         simpanShift(p.id, shiftPilih()); wajibMasuk(true); masukSebagai(p);
       } catch (x) { salah(x.message); }
@@ -57,6 +68,10 @@ function layarMasuk(pesan = '') {
     if (error) return putusJaringan(error) && OFF.perangkatAktif() ? masukLokal() : salah(pesanGalat(error));
     wajibMasuk(false);
     sandiMasuk = f.p.value;
+    const { data: pr } = await sb.from('pengguna').select('peran:peran_id(akses)').eq('id', masuk.user.id).maybeSingle();
+    const pemilik = (pr?.peran?.akses || []).includes('*');
+    ingatPemilik(u, pemilik);
+    if (pemilik && !shiftDiubah) f.s.value = '';
     const shiftId = f.s.value ? Number(f.s.value) : null;
     const { data: namaShift, error: e2 } = await sb.rpc('catat_masuk', { p_shift_id: shiftId });
     if (e2) { await sb.auth.signOut(); return salah(pesanGalat(e2)); }
@@ -97,7 +112,17 @@ async function isiPilihanShift(sel, terpilih) {
     const pilih = terpilih !== undefined ? terpilih : shiftSekarang(list);
     sel.innerHTML = list.map(s => `<option value="${s.id}" ${s.id === pilih ? 'selected' : ''}>${esc(s.nama)}${s.jam_mulai ? ` (${s.jam_mulai.slice(0, 5)}–${(s.jam_selesai || '').slice(0, 5)})` : ''}</option>`).join('')
       + `<option value="" ${pilih === null ? 'selected' : ''}>Tanpa shift (khusus Pemilik/Admin)</option>`;
+    sel.dataset.otomatis = pilih ?? '';
   } catch { sel.innerHTML = '<option value="">Tanpa shift (khusus Pemilik/Admin)</option>'; }
+}
+// Username Pemilik yang pernah masuk di perangkat ini (hanya untuk tampilan pilihan shift, bukan hak akses)
+const pemilikDiSini = u => { try { return (JSON.parse(localStorage.getItem('apotek-pemilik') || '[]')).includes(u.trim().toLowerCase()); } catch { return false; } };
+function ingatPemilik(u, ya) {
+  try {
+    const l = new Set(JSON.parse(localStorage.getItem('apotek-pemilik') || '[]'));
+    if (ya) l.add(u); else l.delete(u);
+    localStorage.setItem('apotek-pemilik', JSON.stringify([...l]));
+  } catch { /* abaikan */ }
 }
 const kunciShift = uid => 'apotek-shift:' + uid;
 function simpanShift(uid, s) { try { localStorage.setItem(kunciShift(uid), JSON.stringify({ ...s, tgl: new Date().toDateString() })); } catch { /* abaikan */ } }
@@ -312,7 +337,7 @@ async function tampilkan() {
   let fn = RUTE[hash], param = [];
   if (KONEKSI.putus) {
     const OFFLINE = ['home', 'lainnya', 'modul', 'penjualan/kasir', 'pelayanan/penerimaan_resep/baru', 'pengaturan/printer', 'pengaturan/offline', 'panduan'];
-    if (hash === 'home') fn = async el => (await import('./halaman/offline.js?v=1.32.1')).berandaOffline(el);
+    if (hash === 'home') fn = async el => (await import('./halaman/offline.js?v=1.32.2')).berandaOffline(el);
     else if (!OFFLINE.some(x => hash === x || (x === 'modul' && hash.startsWith('modul/')))) fn = el => { el.innerHTML = `<div class="kartu segera"><h3>Menu ini perlu internet</h3><p>Saat offline yang bisa dipakai: Kasir, Resep Baru, cek harga & stok.</p><div class="aksi-cepat" style="justify-content:center;margin-top:14px"><a href="#/penjualan/kasir">Kasir</a><a href="#/pelayanan/penerimaan_resep/baru">Resep Baru</a><a href="#/home">Beranda offline</a></div></div>`; };
   }
   for (let n = bagian.length - 1; !fn && n >= 1; n--) {
@@ -361,7 +386,7 @@ async function perbaruiLonceng() {
     loncengTerakhir = Date.now();
     try {
       const [j, m, o] = await Promise.all([stok ? (await muatStok()).hitungPeringatan() : {}, mutasi ? (await muatMutasi()).hitungMutasiTunggu().catch(() => ({})) : {},
-        online ? import('./halaman/online.js?v=1.32.1').then(x => x.hitungPesananBaru()).catch(() => 0) : 0]);
+        online ? import('./halaman/online.js?v=1.32.2').then(x => x.hitungPesananBaru()).catch(() => 0) : 0]);
       pesananBaru = o;
       loncengAngka = [...Object.values(j), ...Object.values(m), o].reduce((a, b) => a + b, 0);
     } catch { loncengAngka = null; }
@@ -386,7 +411,7 @@ function kepalaHp(hash, judul) {
 async function mulai() {
   // Kartu member publik: dibuka member dari link WhatsApp, tanpa login
   const kartu = location.hash.match(/^#\/kartu\/([0-9a-f]{16,})/);
-  if (kartu) return (await import('./halaman/member.js?v=1.32.1')).tampilKartuPublik(app, kartu[1]);
+  if (kartu) return (await import('./halaman/member.js?v=1.32.2')).tampilKartuPublik(app, kartu[1]);
   if (OFF.perangkat()) {
     await OFF.bacaSalinan();
     if (OFF.perangkatAktif() && !await cekServer(3500)) {
