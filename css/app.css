@@ -415,7 +415,7 @@ details summary { cursor: pointer; color: var(--teal-tua); font-weight: 700; pad
 @media (max-width: 900px) { .form-grid { grid-template-columns: minmax(0, 1fr); } .form-grid > * { min-width: 0; } .grid-2 { grid-template-columns: minmax(0, 1fr); } .judul-halaman .aksi .tombol:not(.kedua) { order: -1; } }
 
 .pil-status { margin-left: auto; background: var(--oranye); color: #3a2300; font-weight: 800; font-size: 12.5px; padding: 5px 12px; border-radius: 999px; text-decoration: none; white-space: nowrap; align-self: center; }
-.pil-status.putus { background: #fff; color: #8f1f24; } .kepala-hp .baris .pil-status { order: 2; margin-left: 4px; } .kepala-hp .baris .kanan { order: 1; } .kepala-hp .baris { flex-wrap: wrap; }
+.pil-status.putus { background: #fff; color: #8f1f24; } .kepala-hp .baris > .pil-status { order: 2; margin: 0 0 0 58px; } .kepala-hp .baris .kanan { order: 1; } .kepala-hp .baris:has(> .pil-status) { flex-wrap: wrap; row-gap: 4px; }
 .pita-info.wajib { background: var(--teal-gelap); }
 
 /* ---------- Jadwal ---------- */
@@ -846,3 +846,46 @@ tr.bisa-klik { cursor: pointer; }
   .perhatian a { border-radius: 14px; }
 }
 @media (max-width: 380px) { .ikon-modul.ringkas a:nth-child(n+9) { display: none; } }
+/* Kepala HP rapi: logo, nama, lalu status online + lonceng + muat ulang + akun dalam satu baris */
+@media (max-width: 900px) {
+  .kepala-hp .baris { gap: 10px; padding: 10px 10px 10px 14px; }
+  .kepala-hp .baris img { width: 42px; height: 42px; flex: none; }
+  .kepala-hp .baris > div:not(.kanan) { min-width: 0; flex: 1; }
+  .kepala-hp .baris > div:not(.kanan) b, .kepala-hp .baris > div:not(.kanan) small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kepala-hp .baris .kanan { flex: none; margin-left: auto; display: flex; align-items: center; gap: 2px; }
+  .kepala-hp .baris .kanan .tombol-ikon { width: 40px; height: 40px; padding: 0; display: grid; place-items: center; border-radius: 50%; }
+  .kepala-hp .baris .kanan .tombol-ikon:active { background: rgba(255,255,255,.18); }
+  .kepala-hp .baris .kanan .tombol-ikon svg { width: 23px; height: 23px; }
+  .kepala-hp .baris .kanan .pil-status.aman { width: 22px; height: 40px; padding: 0; justify-content: center; }
+  .kepala-hp .baris .kanan .pil-status.aman i { width: 10px; height: 10px; box-shadow: 0 0 0 3px rgba(93,240,138,.25); }
+  .kepala-hp .tombol-ikon .titik { top: 3px; right: 3px; }
+}
+/* Laptop & tablet mendatar: menu samping bisa diciutkan (tombol ☰), pilihan diingat */
+@media (min-width: 901px) {
+  .sidebar, .utama { transition: transform .2s, margin-left .2s; }
+  body.sidebar-ciut .sidebar { transform: translateX(-100%); }
+  body.sidebar-ciut .utama { margin-left: 0; }
+}
+/* Tablet tegak (601-900 px): gaya HP, tetapi isi dua kolom dan ikon 6 per baris */
+@media (min-width: 601px) and (max-width: 900px) {
+  .konten { padding: 18px 24px 96px; }
+  .grid-2, .grid-4, .form-grid { grid-template-columns: 1fr 1fr; }
+  .grid-4:has(> .statistik) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ikon-modul { grid-template-columns: repeat(6, 1fr); }
+  .ikon-modul.ringkas a:nth-child(n+11) { display: flex; }
+  .ikon-modul.ringkas a:nth-child(n+13) { display: none; }
+  .bd-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); } .bd-dua { grid-template-columns: 1fr 1fr; } .bd-kondisi { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .angka-utama { grid-template-columns: repeat(3, 1fr); } .angka-utama > div:first-child { grid-column: auto; }
+  .perhatian { grid-template-columns: repeat(3, 1fr); } .grid-data { grid-template-columns: repeat(4, 1fr); }
+  .dsb-tumbuh, .dsb-tumbuh.tiga { grid-template-columns: 1fr 1fr; }
+  .latar-modal { align-items: center; padding: 24px; }
+  .nav-bawah { justify-content: center; } .nav-bawah a { max-width: 150px; }
+}
+/* Defecta */
+.dfk-alat { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.dfk-saring { display: flex; flex-wrap: wrap; gap: 6px; } .dfk-saring .chip { border: 0; cursor: pointer; font: inherit; font-size: 12.5px; font-weight: 700; }
+.dfk-tombol { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+.dfk-tab b { font-weight: 800; }
+@media (max-width: 900px) { .dfk-tombol { margin-left: 0; width: 100%; } .dfk-tombol .tombol { flex: 1; } .dfk-tab { width: 100%; } .dfk-tab button { flex: 1; } }
+/* Tablet mendatar: beranda target & rencana kerja bertumpuk bila layar sempit */
+@media (min-width: 901px) and (max-width: 1180px) { body:not(.sidebar-ciut) .brd-grid { grid-template-columns: 1fr; } }
