@@ -1,4 +1,4 @@
-import { ikon } from './menu.js?v=1.32.3';
+import { ikon } from './menu.js?v=1.33.0';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -91,9 +91,9 @@ export function bacaForm(form) {
 
 // pilihan Excel / PDF / CSV (dimuat saat dipakai)
 export function unduhCSV(nama, kolom, baris) {
-  import('./unduh.js?v=1.32.3').then(m => m.unduhData(nama, kolom, baris)).catch(() => toast('Gagal memuat pengunduh. Cek internet.', 'galat'));
+  import('./unduh.js?v=1.33.0').then(m => m.unduhData(nama, kolom, baris)).catch(() => toast('Gagal memuat pengunduh. Cek internet.', 'galat'));
 }
 
 export function judulHalaman(judul, remah, aksiHtml = '') {
-  return `<div class="judul-halaman"><div class="remah">${esc(remah)}</div><h2>${esc(judul)}</h2><div class="aksi">${aksiHtml}</div></div>`;
+  return `<div class="judul-halaman"><div class="remah"><button type="button" class="tombol-kembali" data-kembali title="Kembali (Alt+←)">‹ Kembali</button>${esc(remah)}</div><h2>${esc(judul)}</h2><div class="aksi">${aksiHtml}</div></div>`;
 }
