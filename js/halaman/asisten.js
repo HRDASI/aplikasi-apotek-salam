@@ -1,7 +1,7 @@
 // Pelayanan Apotek → Asisten Apoteker AI (khusus tim, wajib login). Memanggil Edge Function "tanya-tim".
-import { rute, sb } from '../inti.js?v=1.32.2';
-import { SUPABASE_URL, SUPABASE_KEY } from '../config.js?v=1.32.2';
-import { esc, toast, judulHalaman } from '../ui.js?v=1.32.2';
+import { rute, sb } from '../inti.js?v=1.32.3';
+import { SUPABASE_URL, SUPABASE_KEY } from '../config.js?v=1.32.3';
+import { esc, toast, judulHalaman } from '../ui.js?v=1.32.3';
 
 const CONTOH = ['Interaksi simvastatin dengan klaritromisin?', 'Dosis parasetamol sirup untuk anak 15 kg?', 'Padanan generik untuk merek yang zat aktifnya amlodipin, mana yang stoknya ada?',
   'ED terdekat stok amoksisilin 500?', 'Cara retur penjualan di aplikasi?', 'Cara menerima mutasi dari outlet lain?'];
