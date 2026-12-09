@@ -1,10 +1,10 @@
 // Program Member model stamp: daftar member, kartu member (gambar + link publik), kirim WhatsApp,
 // katalog hadiah, penukaran, aturan stamp.
-import { UJI } from '../config.js?v=1.33.0';
-import { rute, sb, S, bisa } from '../inti.js?v=1.33.0';
-import { ikon } from '../menu.js?v=1.33.0';
-import { esc, angka, rupiah, tanggal, waktu, toast, modal, konfirmasi, pesanGalat, judulHalaman } from '../ui.js?v=1.33.0';
-import { halamanCrud } from '../crud.js?v=1.33.0';
+import { UJI } from '../config.js?v=1.34.0';
+import { rute, sb, S, bisa } from '../inti.js?v=1.34.0';
+import { ikon } from '../menu.js?v=1.34.0';
+import { esc, angka, rupiah, tanggal, waktu, toast, modal, konfirmasi, pesanGalat, judulHalaman } from '../ui.js?v=1.34.0';
+import { halamanCrud } from '../crud.js?v=1.34.0';
 
 // ---------- QR code (pustaka dimuat saat perlu) ----------
 let janjiQR;
@@ -172,12 +172,13 @@ async function tabMember(el, m) {
   muat();
 }
 
-function daftarMember(setelah) {
-  let pilih = null, hasil = [];
+// Dipakai juga dari Kasir: awal = pelanggan yang sedang dipilih (langsung jadi pilihan), setelah(p) menerima data member.
+export function daftarMember(setelah, awal = null) {
+  let pilih = awal, hasil = [];
   modal({ judul: 'Daftarkan Member', isi: `<p style="margin-top:0;color:var(--teks-2)">Cari pelanggan yang sudah ada, atau isi data pelanggan baru.</p>
     <label class="isian"><span>Cari pelanggan lama</span><div style="position:relative"><input class="input" data-cari placeholder="Nama / no. HP"><div class="hasil-cari sembunyi" data-hasil style="left:0;right:0;top:44px"></div></div></label>
-    <div data-terpilih></div>
-    <form class="form-grid" onsubmit="return false" data-baru><label class="isian"><span>Nama lengkap <i>*</i></span><input name="nama"></label>
+    <div data-terpilih>${awal ? `<p class="pesan info">Dipilih: <b>${esc(awal.nama)}</b>${awal.telp ? ' · ' + esc(awal.telp) : ''}</p>` : ''}</div>
+    <form class="form-grid${awal ? ' sembunyi' : ''}" onsubmit="return false" data-baru><label class="isian"><span>Nama lengkap <i>*</i></span><input name="nama"></label>
       <label class="isian"><span>No. WhatsApp <i>*</i></span><input name="telp" type="tel" placeholder="08xxxxxxxxxx"></label>
       <label class="isian"><span>Tanggal lahir</span><input name="tgl" type="date"></label>
       <label class="isian"><span>Jenis kelamin</span><select name="jk"><option value="">-</option><option value="L">Laki-laki</option><option value="P">Perempuan</option></select></label>
@@ -200,7 +201,7 @@ function daftarMember(setelah) {
         if (error) throw error; id = data.id;
       }
       const { data: p, error } = await sb.rpc('jadikan_member', { p_pelanggan_id: id }); if (error) throw error;
-      toast('Member ' + p.kode + ' terdaftar', 'sukses'); setelah?.();
+      toast('Member ' + p.kode + ' terdaftar', 'sukses'); setelah?.(p);
       setTimeout(() => bukaKartu(p).catch(() => {}), 300);
     } }] });
 }
