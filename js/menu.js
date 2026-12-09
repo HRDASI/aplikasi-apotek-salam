@@ -62,7 +62,7 @@ export const MENU = [
     ['meso', 'MESO', 1], ['catatan', 'Catatan Pengobatan', 1], ['konseling', 'Konseling', 1], ['ai', 'Asisten Apoteker AI', 1]] },
   { k: 'persediaan', t: 'Persediaan', i: 'persediaan', anak: [
     ['produk', 'Daftar Produk', 1, ['persediaan.lihat']], ['peringatan', 'Peringatan Stok', 1, ['persediaan.lihat']], ['defecta', 'Defecta', 1], ['kedaluwarsa', 'Stok Kedaluwarsa', 1],
-    ['opname', 'Stok Opname', 1], ['penyesuaian', 'Penyesuaian Stok', 1], ['perpindahan', 'Perpindahan Stok', 1]] },
+    ['so_hitung', 'Hitung Stok (HP)', 1, ['persediaan.opname']], ['opname', 'Stok Opname', 1], ['penyesuaian', 'Penyesuaian Stok', 1], ['perpindahan', 'Perpindahan Stok', 1]] },
   { k: 'pembelian', t: 'Pembelian', i: 'pembelian', anak: [
     ['rencana', 'Rencana Pembelian', 1], ['pesanan', 'Pesanan Pembelian', 1], ['faktur', 'Faktur Pembelian', 1], ['retur', 'Retur Pembelian', 1], ['program', 'Program & MOU', 1, ['akses.program_ubah', 'akses.program_nominal']]] },
   { k: 'konsinyasi', t: 'Konsinyasi Masuk', i: 'konsinyasi', anak: [
