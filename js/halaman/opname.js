@@ -1,8 +1,8 @@
 // Stok Opname baru: hitung di HP (tim lapangan, blind count) + periksa, sesuaikan & verifikasi di laptop (admin).
-import { rute, sb, S, bisa, KONEKSI } from '../inti.js?v=1.38.0';
-import { ikon } from '../menu.js?v=1.38.0';
-import { esc, angka, rupiah, tanggal, waktu, toast, modal, konfirmasi, pesanGalat, judulHalaman } from '../ui.js?v=1.38.0';
-import { unduhData } from '../unduh.js?v=1.38.0';
+import { rute, sb, S, bisa, KONEKSI } from '../inti.js?v=1.39.0';
+import { ikon } from '../menu.js?v=1.39.0';
+import { esc, angka, rupiah, tanggal, waktu, toast, modal, konfirmasi, pesanGalat, judulHalaman } from '../ui.js?v=1.39.0';
+import { unduhData } from '../unduh.js?v=1.39.0';
 
 const STATUS_SESI = { buka: ['Sedang dihitung', 'teal'], tutup: ['Ditutup, menunggu verifikasi', 'oranye'], verifikasi: ['Terverifikasi', 'hijau'], batal: ['Dibatalkan', ''] };
 const STATUS_PRODUK = {
@@ -62,10 +62,33 @@ async function pilihSesi(el) {
   let d;
   try { d = await rpc('so_sesi_daftar', {}); simpanCache('sesi', d); }
   catch (e) { d = bacaCache('sesi'); if (!d) return el.querySelector('[data-isi]').innerHTML = `<div class="kartu segera"><p>${esc(pesanGalat(e))}</p></div>`; }
-  el.querySelector('[data-isi]').innerHTML = d.length ? d.map(s => `<a class="kartu so-sesi" href="#/persediaan/so_hitung/${s.id}">
-      <div><b>${esc(s.judul)}</b><small>${esc(s.no)} · ${esc(s.gudang || '')} · ${s.rak.length ? esc(s.rak.join(', ')) : 'Semua rak'}</small></div>
-      ${progres(s.sudah, s.total)}<small>Hitungan saya: <b>${angka(s.saya)}</b>${s.ulang ? ` · <span class="chip merah">${s.ulang} perlu hitung ulang</span>` : ''}</small></a>`).join('')
-    : '<div class="kartu segera"><h3>Belum ada stok opname yang dibuka</h3><p>Tunggu admin membuka sesi stok opname, lalu muat ulang halaman ini.</p></div>';
+  el.querySelector('[data-isi]').innerHTML = (d.length ? '<h3 class="so-subjudul">Sedang berjalan</h3>' + d.map(s => `<a class="kartu so-sesi" href="#/persediaan/so_hitung/${s.id}">
+      <div><b>${esc(s.judul)}</b><small>${esc(s.no)} · ${esc(s.gudang || '')} · ${s.rak.length ? esc(s.rak.join(', ')) : 'Semua rak'} · dibuka ${esc(s.dibuat_nama || '')}</small></div>
+      ${progres(s.sudah, s.total)}<small>Hitungan saya: <b>${angka(s.saya)}</b>${s.ulang ? ` · <span class="chip merah">${s.ulang} perlu hitung ulang</span>` : ''}</small></a>`).join('') : '') +
+    '<h3 class="so-subjudul">Mulai SO per rak</h3><p class="so-ket">Pilih rak yang akan dihitung. Bila rak itu sudah di-SO orang lain, kamu otomatis ikut sesi yang sama.</p><div data-rak-bebas><div class="kartu">Memuat rak...</div></div>';
+  muatRakBebas(el.querySelector('[data-rak-bebas]'));
+}
+
+async function muatRakBebas(box) {
+  let d;
+  try { d = await rpc('so_rak_bebas', {}); simpanCache('rak-bebas', d); }
+  catch (e) { d = bacaCache('rak-bebas'); if (!d) return box.innerHTML = `<div class="kartu segera"><p>${esc(pesanGalat(e))}</p></div>`; }
+  d = d.filter(r => r.total > 0);
+  if (!d.length) return box.innerHTML = '<div class="kartu segera"><p>Belum ada rak berisi produk. Atur rak produk di Daftar Produk.</p></div>';
+  box.innerHTML = `<div class="so-rak-grid">${d.map(r => `<button class="kartu so-rak so-rak-mulai" data-mulai="${r.rak_id}" data-nama="${esc(r.nama)}">
+    <b>${esc(r.nama)}</b><small>${angka(r.total)} produk</small>
+    ${r.sesi ? `<span class="chip teal">Sedang di-SO · ${esc(r.sesi.dibuat_nama || '')}</span><span class="so-aksi">Ikut hitung ›</span>` : '<span class="so-aksi">▶ Mulai SO rak ini</span>'}</button>`).join('')}</div>`;
+  box.onclick = async e => {
+    const b = e.target.closest('[data-mulai]'); if (!b) return;
+    const rak = Number(b.dataset.mulai), ada = d.find(r => r.rak_id === rak)?.sesi;
+    if (!ada && !await konfirmasi('Mulai SO rak ini?', `Stok opname rak <b>${esc(b.dataset.nama)}</b> dibuka atas namamu. Teman lain yang memilih rak ini akan ikut sesi yang sama.`, 'Mulai', '')) return;
+    b.disabled = true;
+    try {
+      const r = await rpc('so_mulai_rak', { p_rak: rak });
+      toast(r.ikut ? `Ikut ${r.no}${r.dibuat_nama ? ' (dibuka ' + r.dibuat_nama + ')' : ''}` : `Sesi ${r.no} dibuka`, 'sukses');
+      location.hash = `#/persediaan/so_hitung/${r.id}/${rak}`;
+    } catch (er) { b.disabled = false; toast(jaringanPutus(er) ? 'Perlu internet untuk memulai SO rak' : pesanGalat(er), 'galat'); }
+  };
 }
 
 const progres = (a, b) => { const p = b ? Math.round(a * 100 / b) : 0; return `<div class="so-progres"><i style="width:${p}%"></i></div><small class="so-progres-teks">${angka(a)} dari ${angka(b)} produk (${p}%)</small>`; };
