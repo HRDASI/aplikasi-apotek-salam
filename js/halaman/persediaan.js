@@ -1,12 +1,12 @@
 // Persediaan: Daftar Produk (dengan stok & kartu stok), Defecta, Stok Kedaluwarsa, Stok Opname, Penyesuaian, Perpindahan.
-import { rute, sb, S, bisa, ambilSemua } from '../inti.js?v=1.41.0';
-import { ikon } from '../menu.js?v=1.41.0';
-import { esc, angka, rupiah, tanggal, waktu, toast, modal, pesanGalat, judulHalaman, unduhCSV } from '../ui.js?v=1.41.0';
-import { halamanCrud } from '../crud.js?v=1.41.0';
-import { cfgProduk } from './master.js?v=1.41.0';
-import { rutekanDokumen, barisTotal } from '../dokumen.js?v=1.41.0';
-import { ambilKonfig } from './pengaturan.js?v=1.41.0';
-import { bukaCetakLabel } from '../label.js?v=1.41.0';
+import { rute, sb, S, bisa, ambilSemua } from '../inti.js?v=1.41.1';
+import { ikon } from '../menu.js?v=1.41.1';
+import { esc, angka, rupiah, tanggal, waktu, toast, modal, pesanGalat, judulHalaman, unduhCSV } from '../ui.js?v=1.41.1';
+import { halamanCrud } from '../crud.js?v=1.41.1';
+import { cfgProduk } from './master.js?v=1.41.1';
+import { rutekanDokumen, barisTotal } from '../dokumen.js?v=1.41.1';
+import { ambilKonfig } from './pengaturan.js?v=1.41.1';
+import { bukaCetakLabel } from '../label.js?v=1.41.1';
 
 export const JENIS_MUTASI = {
   beli: 'Pembelian', retur_beli: 'Retur pembelian', penyesuaian: 'Penyesuaian', opname: 'Stok opname', pindah_keluar: 'Pindah keluar',
@@ -89,7 +89,7 @@ export function catatDefecta(selesai) {
     <form class="form-grid" onsubmit="return false"><label class="isian lebar"><span>Barang <i>*</i></span><input name="nama" data-cari-dfk required placeholder="Ketik nama (pilih dari daftar produk bila ada)" autocomplete="off"></label>
     <label class="isian"><span>Jumlah perlu</span><input name="qty" type="number" min="1" step="any" value="1" inputmode="decimal"></label>
     <label class="isian"><span>Pelanggan yang mencari</span><input name="pel"></label><label class="isian lebar"><span>Catatan</span><input name="cat" placeholder="mis. merek lain boleh, ukuran 60 ml"></label></form>`,
-    saatBuka: m => import('../dokumen.js?v=1.41.0').then(d => d.pasangCariProduk(m.querySelector('[data-cari-dfk]'), p => { pilih = p; setTimeout(() => { m.querySelector('[data-cari-dfk]').value = p.nama; }, 0); })),
+    saatBuka: m => import('../dokumen.js?v=1.41.1').then(d => d.pasangCariProduk(m.querySelector('[data-cari-dfk]'), p => { pilih = p; setTimeout(() => { m.querySelector('[data-cari-dfk]').value = p.nama; }, 0); })),
     tombol: [{ teks: 'Batal', kelas: 'kedua' }, { teks: 'Simpan', aksi: async m => {
       const f = m.querySelector('form'); if (!f.reportValidity()) return false;
       const nama = f.nama.value.trim();
@@ -306,7 +306,7 @@ export function tampilCekHarga(daftar, batas, saran) {
 rute('persediaan/peringatan', async (el, [tab]) => {
   const k = await ambilKonfig();
   const aktif = JENIS_PERINGATAN.some(j => j[0] === tab) ? tab : 'ed';
-  const [jumlah, banner] = await Promise.all([hitungPeringatan(), import('./mutasi.js?v=1.41.0').then(m => m.bannerMutasi()).catch(() => '')]);
+  const [jumlah, banner] = await Promise.all([hitungPeringatan(), import('./mutasi.js?v=1.41.1').then(m => m.bannerMutasi()).catch(() => '')]);
   el.innerHTML = judulHalaman('Peringatan Stok', 'Persediaan / Peringatan Stok', `<button class="tombol kedua" data-csv>${ikon('unduh')} Unduh</button>`) + banner +
     `<div class="kartu"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${JENIS_PERINGATAN.map(([j, l, w]) => `<a href="#/persediaan/peringatan/${j}" class="tombol ${j === aktif ? '' : 'kedua'} kecil">${esc(l)} <span class="chip ${jumlah[j] ? w : ''}" style="margin-left:4px">${jumlah[j]}</span></a>`).join('')}</div>
     <p style="color:var(--teks-2);margin:0 0 10px" data-ket></p>
