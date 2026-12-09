@@ -1,12 +1,12 @@
 // Persediaan: Daftar Produk (dengan stok & kartu stok), Defecta, Stok Kedaluwarsa, Stok Opname, Penyesuaian, Perpindahan.
-import { rute, sb, S, bisa, ambilSemua } from '../inti.js?v=1.34.1';
-import { ikon } from '../menu.js?v=1.34.1';
-import { esc, angka, rupiah, tanggal, waktu, toast, modal, pesanGalat, judulHalaman, unduhCSV } from '../ui.js?v=1.34.1';
-import { halamanCrud } from '../crud.js?v=1.34.1';
-import { cfgProduk } from './master.js?v=1.34.1';
-import { rutekanDokumen, barisTotal } from '../dokumen.js?v=1.34.1';
-import { ambilKonfig } from './pengaturan.js?v=1.34.1';
-import { bukaCetakLabel } from '../label.js?v=1.34.1';
+import { rute, sb, S, bisa, ambilSemua } from '../inti.js?v=1.35.0';
+import { ikon } from '../menu.js?v=1.35.0';
+import { esc, angka, rupiah, tanggal, waktu, toast, modal, pesanGalat, judulHalaman, unduhCSV } from '../ui.js?v=1.35.0';
+import { halamanCrud } from '../crud.js?v=1.35.0';
+import { cfgProduk } from './master.js?v=1.35.0';
+import { rutekanDokumen, barisTotal } from '../dokumen.js?v=1.35.0';
+import { ambilKonfig } from './pengaturan.js?v=1.35.0';
+import { bukaCetakLabel } from '../label.js?v=1.35.0';
 
 export const JENIS_MUTASI = {
   beli: 'Pembelian', retur_beli: 'Retur pembelian', penyesuaian: 'Penyesuaian', opname: 'Stok opname', pindah_keluar: 'Pindah keluar',
@@ -53,6 +53,7 @@ export async function kartuStok(p) {
 
 async function tempelStok(data) {
   if (!data.length) return;
+  if ('stok' in data[0]) { for (const d of data) { d._stok = Number(d.stok || 0); d._ed = d.ed_terdekat; } return; }   // sudah dari view produk_daftar
   const { data: st } = await sb.from('stok_produk').select('produk_id,qty,ed_terdekat').eq('outlet_id', S.pengguna.outlet_id).in('produk_id', data.map(d => d.id));
   for (const d of data) { const s = st?.find(x => x.produk_id === d.id); d._stok = Number(s?.qty || 0); d._ed = s?.ed_terdekat; }
 }
@@ -61,16 +62,17 @@ async function tempelStok(data) {
 {
   const cfg = cfgProduk('Daftar Produk', 'Persediaan / Daftar Produk');
   const i = cfg.kolom.findIndex(k => k.f === 'golongan');
-  cfg.kolom.splice(i, 0, { f: '_stok', label: 'Stok', form: false, tipe: 'angka', tampil: r => {
+  cfg.kolom.splice(i, 0, { f: '_stok', label: 'Stok', form: false, tipe: 'angka', saring: { jenis: 'stok', f: 'stok', view: true }, tampil: r => {
     const habis = r._stok <= 0, tipis = !habis && r.stok_min > 0 && r._stok <= r.stok_min;
     return `<span class="chip ${habis ? 'merah' : tipis ? 'oranye' : 'hijau'}">${angka(r._stok)} ${esc(r.satuan_id__ref?.nama || '')}</span>`;
   } });
-  cfg.kolom.splice(i + 1, 0, { f: '_ed', label: 'ED Terdekat', form: false, tampil: r => {
+  cfg.kolom.splice(i + 1, 0, { f: '_ed', label: 'ED Terdekat', form: false, saring: { jenis: 'ed', f: 'ed_terdekat', view: true }, tampil: r => {
     if (!r._ed) return '';
     const h = selisihHari(r._ed);
     return `<span class="${h < 0 ? 'chip merah' : h <= 90 ? 'chip oranye' : ''}">${tanggal(r._ed)}</span>`;
   } });
   cfg.setelahMuat = tempelStok;
+  cfg.tabelDaftar = 'produk_daftar';   // view: produk + stok & ED outlet (SQL 29), supaya stok/ED bisa difilter & diurutkan
   cfg.aksiBaris = [{ ikon: 'laporan', judul: 'Kartu stok', fn: kartuStok }, { ikon: 'barcode', judul: 'Cetak label', fn: p => bukaCetakLabel(p) }];
   cfg.aksiAtas = [{ ikon: 'barcode', judul: 'Cetak Label', fn: () => bukaCetakLabel() }];
   cfg.kunciTulis = ['persediaan.produk', 'master.produk'];
@@ -222,7 +224,7 @@ export function tampilCekHarga(daftar, batas, saran) {
 rute('persediaan/peringatan', async (el, [tab]) => {
   const k = await ambilKonfig();
   const aktif = JENIS_PERINGATAN.some(j => j[0] === tab) ? tab : 'ed';
-  const [jumlah, banner] = await Promise.all([hitungPeringatan(), import('./mutasi.js?v=1.34.1').then(m => m.bannerMutasi()).catch(() => '')]);
+  const [jumlah, banner] = await Promise.all([hitungPeringatan(), import('./mutasi.js?v=1.35.0').then(m => m.bannerMutasi()).catch(() => '')]);
   el.innerHTML = judulHalaman('Peringatan Stok', 'Persediaan / Peringatan Stok', `<button class="tombol kedua" data-csv>${ikon('unduh')} Unduh</button>`) + banner +
     `<div class="kartu"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${JENIS_PERINGATAN.map(([j, l, w]) => `<a href="#/persediaan/peringatan/${j}" class="tombol ${j === aktif ? '' : 'kedua'} kecil">${esc(l)} <span class="chip ${jumlah[j] ? w : ''}" style="margin-left:4px">${jumlah[j]}</span></a>`).join('')}</div>
     <p style="color:var(--teks-2);margin:0 0 10px" data-ket></p>
