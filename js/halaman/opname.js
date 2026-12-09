@@ -1,8 +1,8 @@
 // Stok Opname baru: hitung di HP (tim lapangan, blind count) + periksa, sesuaikan & verifikasi di laptop (admin).
-import { rute, sb, S, bisa, KONEKSI } from '../inti.js?v=1.41.1';
-import { ikon } from '../menu.js?v=1.41.1';
-import { esc, angka, rupiah, tanggal, waktu, toast, modal, konfirmasi, pesanGalat, judulHalaman } from '../ui.js?v=1.41.1';
-import { unduhData } from '../unduh.js?v=1.41.1';
+import { rute, sb, S, bisa, KONEKSI } from '../inti.js?v=1.41.2';
+import { ikon } from '../menu.js?v=1.41.2';
+import { esc, angka, rupiah, tanggal, waktu, toast, modal, konfirmasi, pesanGalat, judulHalaman } from '../ui.js?v=1.41.2';
+import { unduhData } from '../unduh.js?v=1.41.2';
 
 const STATUS_SESI = { buka: ['Sedang dihitung', 'teal'], tutup: ['Ditutup, menunggu verifikasi', 'oranye'], verifikasi: ['Terverifikasi', 'hijau'], batal: ['Dibatalkan', ''] };
 const STATUS_PRODUK = {
