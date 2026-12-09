@@ -1,14 +1,14 @@
 // Pelayanan Apotek: Penerimaan Resep (foto + ketik, skrining, R/ jadi & racikan), Penebusan (ke kasir),
 // Template Racikan, Swamedikasi, Home Pharmacy Care, PIO, MESO, Catatan Pengobatan, Konseling,
 // cetak etiket (printer label) & copy resep (thermal / A5).
-import { rute, sb, S, bisa, ambilRef, KONEKSI, atauOffline, lihatNominal } from '../inti.js?v=1.32.2';
-import * as OFF from '../offline.js?v=1.32.2';
-import { ikon } from '../menu.js?v=1.32.2';
-import { esc, angka, rupiah, tanggal, waktu, toast, modal, konfirmasi, pesanGalat, judulHalaman } from '../ui.js?v=1.32.2';
-import { pasangCariProduk, infoProduk } from '../dokumen.js?v=1.32.2';
-import { halamanCrud } from '../crud.js?v=1.32.2';
-import { ambilKonfig } from './pengaturan.js?v=1.32.2';
-import { cetakStrukHtml, cetakLabelHtml, cetakKertasBiasa } from '../cetak.js?v=1.32.2';
+import { rute, sb, S, bisa, ambilRef, KONEKSI, atauOffline, lihatNominal } from '../inti.js?v=1.32.3';
+import * as OFF from '../offline.js?v=1.32.3';
+import { ikon } from '../menu.js?v=1.32.3';
+import { esc, angka, rupiah, tanggal, waktu, toast, modal, konfirmasi, pesanGalat, judulHalaman } from '../ui.js?v=1.32.3';
+import { pasangCariProduk, infoProduk } from '../dokumen.js?v=1.32.3';
+import { halamanCrud } from '../crud.js?v=1.32.3';
+import { ambilKonfig } from './pengaturan.js?v=1.32.3';
+import { cetakStrukHtml, cetakLabelHtml, cetakKertasBiasa } from '../cetak.js?v=1.32.3';
 
 const hariIni = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 const awalBulan = () => hariIni().slice(0, 8) + '01';
