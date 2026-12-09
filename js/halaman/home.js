@@ -1,11 +1,13 @@
 // Home: sapaan, ikon modul (HP), ringkasan, aktivitas terakhir, pembaruan aplikasi.
-import { rute, sb, S, bisa, bisaSalahSatu } from '../inti.js?v=1.35.0';
-import { MENU, ITEM, MODUL_HP, LABEL_HP, ikon, NAMA_TAHAP } from '../menu.js?v=1.35.0';
-import { esc, angka, rupiah, waktu, toast, pesanGalat } from '../ui.js?v=1.35.0';
-import { bisaPenuh, tandaiTombolPenuh } from '../fokus.js?v=1.35.0';
+import { rute, sb, S, bisa, bisaSalahSatu } from '../inti.js?v=1.37.0';
+import { MENU, ITEM, MODUL_HP, LABEL_HP, ikon, NAMA_TAHAP } from '../menu.js?v=1.37.0';
+import { esc, angka, rupiah, waktu, toast, pesanGalat } from '../ui.js?v=1.37.0';
+import { bisaPenuh, tandaiTombolPenuh } from '../fokus.js?v=1.37.0';
 
 export const PEMBARUAN = [
-  ['2026-12-09', 'Daftar Produk & Master Produk: filter dan urut di tiap judul kolom (ikon ▾), kolom Margin, harga beli Rp 0 ditandai oranye. Master Produk punya isian Margin Jual (%): harga jual dihitung otomatis (dibulatkan naik ke Rp 500) dan ikut naik saat harga beli dari faktur naik.'],
+  ['2026-12-09', 'SOP Produk Tidak Bisa Dijual: kasir menolak produk dengan margin di bawah 5% (perlu izin Purchase / Pemilik), harga jual di bawah harga beli, harga jual/beli Rp 0, stok habis atau tinggal yang kedaluwarsa, serta produk nonaktif/diblok (recall). Tercatat otomatis di Penjualan Tertolak dan tampil di Home.'],
+  ['2026-12-09', 'Usulan harga jual: bila harga beli dari faktur naik dan produk punya Margin Jual, muncul usulan di Home dan lonceng. Purchase / Pemilik memilih Pakai usulan, Ubah harga, atau Tidak. Harga jual tidak lagi naik otomatis.'],
+  ['2026-12-09', 'Daftar Produk & Master Produk: filter dan urut di tiap judul kolom (ikon ▾), kolom Margin, harga beli Rp 0 ditandai oranye. Master Produk punya isian Margin Jual (%): harga jual dihitung otomatis, dibulatkan naik ke Rp 500.'],
   ['2026-12-09', 'Kasir: tombol + Member dan Jadikan member langsung dari kasir, kolom Kode voucher / promo tampil tanpa membuka Opsi tambahan. Tutup sesi menampilkan jumlah dan total QRIS. Pemilik mendapat peringatan di Home bila ada selisih kas saat kasir tutup sesi.'],
   ['2026-12-09', 'Kasir tampilan baru: otomatis layar penuh, kartu obat dengan tombol − / + besar, Total Bayar besar, Opsi tambahan, dan tombol BAYAR oranye. Tombol layar penuh ⛶ di bar atas dan tombol ‹ Kembali di judul halaman. Pemilik otomatis masuk tanpa shift.'],
   ['2026-11-26', 'Dashboard baru: pertumbuhan, karyawan, laris tapi stok tipis, belanja per PBF, produk laba terbesar, rasio keuangan, dan layar penuh.'],
@@ -50,7 +52,7 @@ rute('home', async el => {
   el.innerHTML = `
     <div class="ikon-modul hanya-hp">${modul.map(g => `<a href="#/modul/${g.k}"><span class="kotak">${ikon(g.i)}</span>${esc(LABEL_HP[g.k] || g.t)}</a>`).join('')}</div>
     <div data-beranda><div class="kerangka-muat"><i></i><i></i><i></i></div></div>
-    <div data-selisih-kas></div><div data-cadangan></div><div data-program></div>
+    <div data-selisih-kas></div><div data-usulan-harga></div><div data-tertahan></div><div data-cadangan></div><div data-program></div>
     ${lihatJual ? '<div class="kartu blok"><div class="kepala-blok"><h3>Penjualan hari ini</h3><a href="#/dashboard/penjualan">Lihat dashboard</a></div><div class="angka-utama" data-hari><div class="kerangka-muat"><i></i></div><div class="kerangka-muat"><i></i></div><div class="kerangka-muat"><i></i></div></div></div>' : ''}
     ${lihatStok ? `<div class="kartu blok"><div class="kepala-blok"><h3>Perlu perhatian</h3><a href="#/persediaan/peringatan">Lihat semua</a></div><div class="perhatian" data-perhatian>${JENIS.map(() => '<div class="kerangka-muat"><i></i></div>').join('')}</div></div>` : ''}
     <div class="grid-2 blok">
@@ -80,8 +82,73 @@ rute('home', async el => {
       if (error) { b.disabled = false; return toast(pesanGalat(error), 'galat'); }
       toast('Ditandai sudah dicek', 'sukses'); muatSelisih(); });
   }
+  // Usulan harga jual saat harga beli naik (lihat: Team Entry/Purchase/Pemilik; putus: Purchase/Pemilik)
+  const muatUsulan = () => sb.rpc('usulan_harga_baru').then(({ data }) => isi('[data-usulan-harga]', x => {
+    const putus = data?.some(r => r.boleh_putus);
+    x.innerHTML = !data?.length ? '' : `<div class="kartu blok usulan-harga"><div class="kepala-blok"><h3>💰 Usulan harga jual (${angka(data.length)})</h3>
+        ${putus && data.length > 1 ? '<button class="tombol kecil" data-usulan-semua style="margin-left:auto">Setujui semua</button>' : '<a href="#/master/produk">Master Produk</a>'}</div>
+      <p class="usulan-ket">Harga beli naik dari faktur. Harga jual <b>belum</b> diubah sampai disetujui${putus ? '' : ' oleh Purchase / Pemilik'}.</p>
+      ${data.map(r => `<div class="usulan-baris" data-usulan-baris="${r.id}"><div><b>${esc(r.nama)}</b> <small>${esc(r.kode || '')}</small>
+          <small>Harga beli ${rupiah(r.beli_lama)} → <b>${rupiah(r.beli_baru)}</b> · margin ${angka(r.margin)}%</small></div>
+        <div class="usulan-harga-angka"><small>Harga jual</small>${rupiah(r.jual_sekarang)} → <b>${rupiah(r.jual_usulan)}</b></div>
+        ${r.boleh_putus ? `<div class="usulan-tombol"><button class="tombol kecil" data-usulan-ya="${r.id}">Pakai usulan</button>
+          <button class="tombol kecil kedua" data-usulan-ubah="${r.id}" data-harga="${r.jual_usulan}">Ubah harga</button>
+          <button class="tombol kecil kedua" data-usulan-tidak="${r.id}">Tidak</button></div>` : '<span class="chip oranye">Menunggu persetujuan</span>'}</div>`).join('')}</div>`;
+  }));
+  if (bisa('akses.harga_usulan') || bisa('akses.harga_setuju')) {
+    muatUsulan();
+    const putuskan = async (id, setuju, harga = null) => {
+      const { error } = await sb.rpc('putuskan_usulan_harga', { p_id: id, p_setuju: setuju, p_harga: harga });
+      if (error) throw error;
+    };
+    el.addEventListener('click', async e => {
+      const b = e.target.closest('[data-usulan-ya],[data-usulan-tidak],[data-usulan-ubah],[data-usulan-semua],[data-usulan-simpan]'); if (!b) return;
+      try {
+        if (b.dataset.usulanUbah) {
+          const baris = b.closest('[data-usulan-baris]');
+          baris.querySelector('.usulan-tombol').innerHTML = `<input type="number" min="1" step="100" value="${Number(b.dataset.harga)}" data-usulan-input style="width:110px">
+            <button class="tombol kecil" data-usulan-simpan="${b.dataset.usulanUbah}">Simpan</button>`;
+          baris.querySelector('[data-usulan-input]').select(); return;
+        }
+        b.disabled = true;
+        if (b.dataset.usulanSemua !== undefined) {
+          const { data } = await sb.rpc('usulan_harga_baru');
+          for (const r of data || []) if (r.boleh_putus) await putuskan(r.id, true);
+          toast(`${angka(data?.length || 0)} harga jual diperbarui`, 'sukses');
+        } else if (b.dataset.usulanSimpan) {
+          const h = Number(b.closest('[data-usulan-baris]').querySelector('[data-usulan-input]').value);
+          if (!(h > 0)) { b.disabled = false; return toast('Isi harga jual', 'galat'); }
+          await putuskan(Number(b.dataset.usulanSimpan), true, h); toast('Harga jual disimpan', 'sukses');
+        } else if (b.dataset.usulanYa) { await putuskan(Number(b.dataset.usulanYa), true); toast('Harga jual diperbarui', 'sukses'); }
+        else { await putuskan(Number(b.dataset.usulanTidak), false); toast('Harga jual tetap', 'sukses'); }
+        muatUsulan();
+      } catch (err) { b.disabled = false; toast(pesanGalat(err), 'galat'); }
+    });
+    // SOP produk tidak bisa dijual: produk yang ditahan di kasir
+    const PERBAIKI = { margin: 'Izinkan jual atau ubah harga jual', rugi: 'Ubah harga jual', harga0: 'Isi harga di Master Produk', diblok: 'Cek status di Master Produk',
+      nonaktif: 'Cek status di Master Produk', ed: 'Pisahkan stok ED, retur / musnahkan', stok: 'Cek fisik, stok opname / input faktur' };
+    const muatTertahan = () => sb.rpc('produk_tertahan_baru').then(({ data }) => isi('[data-tertahan]', x => {
+      x.innerHTML = !data?.length ? '' : `<div class="kartu blok usulan-harga"><div class="kepala-blok"><h3>🚫 Produk tertahan di kasir (${angka(data.length)})</h3><a href="#/penjualan/tertolak">Penjualan Tertolak</a></div>
+        <p class="usulan-ket">Produk ini tidak bisa dijual sesuai SOP. Setelah diperbaiki, otomatis hilang dari daftar.</p>
+        ${data.map(r => `<div class="usulan-baris"><div><b>${esc(r.nama)}</b> <small>${esc(r.kode_produk || '')}</small>
+            <small>${esc(r.teks)} · dicoba ${angka(r.jumlah)}× · terakhir ${waktu(r.terakhir)}${r.kasir ? ' oleh ' + esc(r.kasir) : ''}</small></div>
+          <div class="usulan-harga-angka"><small>Beli / jual</small>${rupiah(r.harga_beli)} / <b>${rupiah(r.harga_jual)}</b></div>
+          ${r.perlu_izin && r.boleh_putus ? `<div class="usulan-tombol"><button class="tombol kecil" data-izin-jual="${r.produk_id}">Izinkan jual</button>
+            <button class="tombol kecil kedua" data-tolak-jual="${r.produk_id}">Tolak</button></div>`
+          : `<span class="chip ${r.perlu_izin ? 'oranye' : 'merah'}">${esc(r.perlu_izin ? 'Menunggu persetujuan' : PERBAIKI[r.kode] || 'Perbaiki data')}</span>`}</div>`).join('')}</div>`;
+    }));
+    muatTertahan();
+    el.addEventListener('click', async e => {
+      const b = e.target.closest('[data-izin-jual],[data-tolak-jual]'); if (!b) return;
+      b.disabled = true;
+      const izin = !!b.dataset.izinJual;
+      const { error } = await sb.rpc('putuskan_jual', { p_produk: Number(b.dataset.izinJual || b.dataset.tolakJual), p_izin: izin });
+      if (error) { b.disabled = false; return toast(pesanGalat(error), 'galat'); }
+      toast(izin ? 'Diizinkan, kasir sudah bisa menjual' : 'Ditolak, produk tetap tidak bisa dijual', 'sukses'); muatTertahan();
+    });
+  }
   if (bisa('pengaturan.cadangan')) sb.rpc('status_cadangan').then(({ data }) => { if (data?.terlambat) isi('[data-cadangan]', x => { x.innerHTML = '<p class="pesan galat">Cadangan data belum berjalan lebih dari 14 jam. <a href="#/pengaturan/cadangan">Periksa</a></p>'; }); });
-  import('../beranda.js?v=1.35.0').then(m => { const w = el.querySelector('[data-beranda]'); if (w) m.pasangBeranda(w); }).catch(() => isi('[data-beranda]', w => { w.innerHTML = ''; }));
+  import('../beranda.js?v=1.37.0').then(m => { const w = el.querySelector('[data-beranda]'); if (w) m.pasangBeranda(w); }).catch(() => isi('[data-beranda]', w => { w.innerHTML = ''; }));
   // tiap blok dimuat sendiri-sendiri; yang lambat/gagal tidak menahan yang lain
   if (lihatJual) (async () => {
     const ambil = async t => { const { data, error } = await sb.rpc('lap_penjualan', { p_dari: t, p_sampai: t, p_kelompok: 'total', p_outlet: null }); if (error) throw error; return data[0] || { trx: 0, netto: 0, laba: 0 }; };
@@ -90,7 +157,7 @@ rute('home', async el => {
       <div><small>Transaksi</small><b>${angka(h.trx)}</b><span>kemarin ${angka(k.trx)}</span></div>
       ${bisa('keuangan.laba') ? `<div><small>Laba kotor</small><b>${rupiah(h.laba)}</b><span>kemarin ${rupiah(k.laba)}</span></div>` : `<div><small>Rata-rata per nota</small><b>${rupiah(Number(h.trx) ? h.netto / h.trx : 0)}</b><span>&nbsp;</span></div>`}`; });
   })().catch(() => isi('[data-hari]', x => { x.innerHTML = '<p class="kosong">Ringkasan belum bisa dimuat.</p>'; }));
-  if (lihatStok) import('./persediaan.js?v=1.35.0').then(m => m.hitungPeringatan()).then(j => isi('[data-perhatian]', x => {
+  if (lihatStok) import('./persediaan.js?v=1.37.0').then(m => m.hitungPeringatan()).then(j => isi('[data-perhatian]', x => {
     x.innerHTML = Object.values(j).some(Boolean) ? JENIS.map(([k, l, w]) => `<a href="#/persediaan/peringatan/${k}" class="statistik ${j[k] ? w : 'aman'}"><small>${esc(l)}</small><b>${j[k] ? angka(j[k]) : '✓'}</b></a>`).join('') : '<p class="aman-semua">✓ Semua stok aman, tidak ada yang perlu ditindaklanjuti.</p>';
   })).catch(() => isi('[data-perhatian]', x => { x.textContent = 'Peringatan belum bisa dimuat.'; }));
   sb.from('log_aktivitas').select('waktu,keterangan,aksi').eq('pengguna_id', S.pengguna.id).order('waktu', { ascending: false }).limit(5).then(({ data }) => isi('[data-akt]', x => {
