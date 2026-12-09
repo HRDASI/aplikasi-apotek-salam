@@ -1,7 +1,7 @@
 // Layar penuh Kasir: menu & bar disembunyikan, lalu layar penuh browser (bila didukung) pada sentuhan pertama.
 // Semua akun: menyala tiap kali halaman Kasir dibuka. Bila dimatikan, tetap mati sampai meninggalkan halaman Kasir.
-import { S } from './inti.js?v=1.40.0';
-import { toast } from './ui.js?v=1.40.0';
+import { S } from './inti.js?v=1.41.0';
+import { toast } from './ui.js?v=1.41.0';
 
 const KUNCI = 'apotek-fokus', akar = document.documentElement;
 const diKasir = () => location.hash.startsWith('#/penjualan/kasir');
