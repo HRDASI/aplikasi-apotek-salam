@@ -824,11 +824,11 @@ tr.bisa-klik { cursor: pointer; }
 @media (max-width: 900px) {
   :root { --radius: 20px; --bayang: 0 6px 20px rgba(14,90,88,.08); }
   .kepala-hp { background: linear-gradient(135deg, #1bbab2 0%, #0e7d78 100%); }
-  .kepala-hp:has(.sambut-hp) { border-radius: 0 0 28px 28px; }
+  .kepala-hp.di-home { border-radius: 0 0 28px 28px; padding-bottom: 30px; }
   .sambut-hp { background: transparent; padding: 6px 18px 34px; }
   .sambut-hp b { font-size: 18px; }
   .sambut-hp .sesi span { background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); }
-  .kepala-hp:has(.sambut-hp) { position: relative; }
+  .kepala-hp.di-home { position: relative; }
   .ikon-modul.hanya-hp { margin: -26px 0 14px; border-radius: 22px; box-shadow: 0 10px 30px rgba(14,90,88,.12); position: relative; z-index: 31; }
   .ikon-modul.hanya-hp:has(+ .ikon-semua) { margin-bottom: 0; border-radius: 22px 22px 0 0; }
   .ikon-modul + .ikon-semua { display: flex; justify-content: center; width: 100%; margin: 0 0 14px; border: 0; border-radius: 0 0 22px 22px; background: #fff; padding: 0 0 12px; cursor: pointer; font: inherit; font-size: 12.5px; font-weight: 700; color: var(--teal-tua); position: relative; z-index: 31; box-shadow: 0 14px 24px -10px rgba(14,90,88,.18); }
