@@ -1,8 +1,8 @@
 // Pengaturan: Profil Bisnis (outlet aktif) & Konfigurasi.
-import { rute, sb, S, bisa, atauOffline, KONEKSI, HOOK } from '../inti.js?v=1.39.0';
-import { esc, toast, pesanGalat, bacaForm, judulHalaman } from '../ui.js?v=1.39.0';
-import { bacaPrinter, simpanPrinter, statusAgen, cetakLabelHtml, cetakLabelPng, GAYA } from '../cetak.js?v=1.39.0';
-import { STRUK_BAWAAN } from '../struk.js?v=1.39.0';
+import { rute, sb, S, bisa, atauOffline, KONEKSI, HOOK } from '../inti.js?v=1.40.0';
+import { esc, toast, pesanGalat, bacaForm, judulHalaman } from '../ui.js?v=1.40.0';
+import { bacaPrinter, simpanPrinter, statusAgen, cetakLabelHtml, cetakLabelPng, GAYA } from '../cetak.js?v=1.40.0';
+import { STRUK_BAWAAN } from '../struk.js?v=1.40.0';
 
 rute('pengaturan/profil', async el => {
   const boleh = bisa('pengaturan.profil');
@@ -69,9 +69,9 @@ rute('pengaturan/printer', async el => {
     const w = el.querySelector('[data-hasil-tes]'), j = b.dataset.tes, p = baca(), printer = j === 'struk' ? p.struk.printer : p.label.printer; b.disabled = true; w.textContent = 'Mengirim…';
     try {
       let r;
-      if (j === 'struk') { const k = await ambilKonfig(); r = await (await import('./struk.js?v=1.39.0')).cetakNotaContoh(k.struk); }
+      if (j === 'struk') { const k = await ambilKonfig(); r = await (await import('./struk.js?v=1.40.0')).cetakNotaContoh(k.struk); }
       else if (j === 'label') r = await cetakLabelHtml([`<div class="kop"><span>${esc(S.outlet?.nama || 'Apotek Salam')}</span><span>No. 001</span></div><div class="nm">CONTOH ETIKET</div><div class="signa">3 x sehari 1 tablet</div><div class="kecil">Sesudah makan · ${new Date().toLocaleDateString('id-ID')}</div><div class="jenis">OBAT DALAM</div>`], 'Tes etiket');
-      else { const l = await (await import('../label.js?v=1.39.0')).gambarLabel({ nama: 'CONTOH BARCODE', kode: 'CONTOH123', harga_jual: 15000 }, { lebar: p.label.lebar, tinggi: p.label.tinggi }); r = await cetakLabelPng([{ png: l.png, salinan: 1 }], 'Tes barcode'); }
+      else { const l = await (await import('../label.js?v=1.40.0')).gambarLabel({ nama: 'CONTOH BARCODE', kode: 'CONTOH123', harga_jual: 15000 }, { lebar: p.label.lebar, tinggi: p.label.tinggi }); r = await cetakLabelPng([{ png: l.png, salinan: 1 }], 'Tes barcode'); }
       w.innerHTML = `<span class="chip ${r === 'agen' ? 'hijau' : 'oranye'}">${r === 'agen' ? 'Terkirim ke ' + esc(printer) : 'Dibuka lewat dialog cetak' + (printer ? ' (agen tidak menyala)' : ' (printer belum dipilih)')}</span>`;
     } catch (x) { w.innerHTML = `<span class="chip merah">Gagal: ${esc(pesanGalat(x))}</span>`; }
     b.disabled = false;
@@ -86,6 +86,7 @@ export const KONFIG_BAWAAN = {
   pelayanan: { tarif_racik: 5000, persen_resep: 0, cetak_etiket: true },
   retur: { maks_hari: 7, maks_nilai: 200000 },
   pembelian: { ppn_mode: 'tambah', pajak_id: null },
+  monitor: { batas_sdm_persen: 10, batas_sdm_laba_persen: 40, toleransi_belanja_persen: 10, target_hari_stok: 45 },
 };
 export const MODE_PPN = [['tambah', 'Belum termasuk PPN (PPN ditambahkan)'], ['termasuk', 'Sudah termasuk PPN'], ['tanpa', 'Tidak kena PPN']];
 let konfigAkhir = null, konfigWaktu = 0;
@@ -139,6 +140,12 @@ rute('pengaturan/konfigurasi', async el => {
       <label class="isian"><span>PPN bawaan di faktur baru</span><select name="pembelian.ppn_mode">${MODE_PPN.map(([v, l]) => `<option value="${v}" ${k.pembelian.ppn_mode === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <label class="isian"><span>Tarif PPN bawaan</span><select name="pembelian.pajak_id">${pajak.filter(p => Number(p.persen) > 0).map(p => `<option value="${p.id}" ${String(k.pembelian.pajak_id) === String(p.id) ? 'selected' : ''}>${esc(p.nama)} (${p.persen}%)</option>`).join('')}</select>
         <small>Tarif baru (bila aturan pemerintah berubah) ditambahkan di Master Data → Master Pajak.</small></label>
+    </div></div>
+    <div class="kartu"><h3>Monitor Dashboard</h3><p style="margin-top:0;color:var(--teks-2)">Batas peringatan di Dashboard: Beban SDM dan Monitor Belanja.</p><div class="form-grid">
+      <label class="isian"><span>Batas ideal beban SDM dari omzet (%)</span><input type="number" step="any" min="0" name="monitor.batas_sdm_persen" value="${k.monitor.batas_sdm_persen}"><small>Gaji kotor (pokok + tunjangan) ÷ omzet bulan yang sama.</small></label>
+      <label class="isian"><span>Batas ideal beban SDM dari laba kotor (%)</span><input type="number" step="any" min="0" name="monitor.batas_sdm_laba_persen" value="${k.monitor.batas_sdm_laba_persen}"></label>
+      <label class="isian"><span>Toleransi belanja di atas modal terjual (%)</span><input type="number" step="any" min="0" name="monitor.toleransi_belanja_persen" value="${k.monitor.toleransi_belanja_persen}"><small>Kemampuan belanja = modal (HPP) barang terjual bulan ini × (1 + toleransi).</small></label>
+      <label class="isian"><span>Target stok cukup (hari)</span><input type="number" min="1" name="monitor.target_hari_stok" value="${k.monitor.target_hari_stok}"><small>Nilai stok ÷ rata-rata HPP terjual per hari (30 hari).</small></label>
     </div></div>
     ${boleh ? '<button class="tombol" style="margin-top:16px" data-simpan>Simpan Konfigurasi</button>' : ''}</form>`;
   if (!boleh) el.querySelectorAll('input,select').forEach(i => i.disabled = true);
