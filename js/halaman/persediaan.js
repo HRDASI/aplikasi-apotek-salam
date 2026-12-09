@@ -1,12 +1,12 @@
 // Persediaan: Daftar Produk (dengan stok & kartu stok), Defecta, Stok Kedaluwarsa, Stok Opname, Penyesuaian, Perpindahan.
-import { rute, sb, S, bisa, ambilSemua } from '../inti.js?v=1.32.3';
-import { ikon } from '../menu.js?v=1.32.3';
-import { esc, angka, rupiah, tanggal, waktu, toast, modal, pesanGalat, judulHalaman, unduhCSV } from '../ui.js?v=1.32.3';
-import { halamanCrud } from '../crud.js?v=1.32.3';
-import { cfgProduk } from './master.js?v=1.32.3';
-import { rutekanDokumen, barisTotal } from '../dokumen.js?v=1.32.3';
-import { ambilKonfig } from './pengaturan.js?v=1.32.3';
-import { bukaCetakLabel } from '../label.js?v=1.32.3';
+import { rute, sb, S, bisa, ambilSemua } from '../inti.js?v=1.33.0';
+import { ikon } from '../menu.js?v=1.33.0';
+import { esc, angka, rupiah, tanggal, waktu, toast, modal, pesanGalat, judulHalaman, unduhCSV } from '../ui.js?v=1.33.0';
+import { halamanCrud } from '../crud.js?v=1.33.0';
+import { cfgProduk } from './master.js?v=1.33.0';
+import { rutekanDokumen, barisTotal } from '../dokumen.js?v=1.33.0';
+import { ambilKonfig } from './pengaturan.js?v=1.33.0';
+import { bukaCetakLabel } from '../label.js?v=1.33.0';
 
 export const JENIS_MUTASI = {
   beli: 'Pembelian', retur_beli: 'Retur pembelian', penyesuaian: 'Penyesuaian', opname: 'Stok opname', pindah_keluar: 'Pindah keluar',
@@ -222,7 +222,7 @@ export function tampilCekHarga(daftar, batas, saran) {
 rute('persediaan/peringatan', async (el, [tab]) => {
   const k = await ambilKonfig();
   const aktif = JENIS_PERINGATAN.some(j => j[0] === tab) ? tab : 'ed';
-  const [jumlah, banner] = await Promise.all([hitungPeringatan(), import('./mutasi.js?v=1.32.3').then(m => m.bannerMutasi()).catch(() => '')]);
+  const [jumlah, banner] = await Promise.all([hitungPeringatan(), import('./mutasi.js?v=1.33.0').then(m => m.bannerMutasi()).catch(() => '')]);
   el.innerHTML = judulHalaman('Peringatan Stok', 'Persediaan / Peringatan Stok', `<button class="tombol kedua" data-csv>${ikon('unduh')} Unduh</button>`) + banner +
     `<div class="kartu"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${JENIS_PERINGATAN.map(([j, l, w]) => `<a href="#/persediaan/peringatan/${j}" class="tombol ${j === aktif ? '' : 'kedua'} kecil">${esc(l)} <span class="chip ${jumlah[j] ? w : ''}" style="margin-left:4px">${jumlah[j]}</span></a>`).join('')}</div>
     <p style="color:var(--teks-2);margin:0 0 10px" data-ket></p>
