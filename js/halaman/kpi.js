@@ -1,8 +1,8 @@
 // Manajemen KPI bulanan: parameter & bobot, target karyawan, pencapaian, laporan, KPI saya.
-import { rute, bisa } from '../inti.js?v=1.32.2';
-import { ikon } from '../menu.js?v=1.32.2';
-import { esc, angka, rupiah, toast, modal, konfirmasi, pesanGalat, judulHalaman } from '../ui.js?v=1.32.2';
-import { rpc, tabelHtml, unduhTabel, cetakHtml, grafikBatang, grafikGaris } from '../tabel.js?v=1.32.2';
+import { rute, bisa } from '../inti.js?v=1.32.3';
+import { ikon } from '../menu.js?v=1.32.3';
+import { esc, angka, rupiah, toast, modal, konfirmasi, pesanGalat, judulHalaman } from '../ui.js?v=1.32.3';
+import { rpc, tabelHtml, unduhTabel, cetakHtml, grafikBatang, grafikGaris } from '../tabel.js?v=1.32.3';
 
 const BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const namaBulan = b => `${BLN[Number(b.slice(5)) - 1]} ${b.slice(0, 4)}`;
