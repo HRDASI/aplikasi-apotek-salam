@@ -577,6 +577,12 @@ body.fokus-kasir .kasir-kiri { min-height: calc(100vh - 110px); }
 .kb-total small { font-weight: 800; opacity: .85; letter-spacing: 1px; }
 .kb-total b { display: block; font-size: clamp(30px, 3vw, 40px); font-weight: 900; line-height: 1.1; margin: 4px 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .kb-total span { font-weight: 700; opacity: .92; font-size: 14px; }
+.kb-pel { display: flex; gap: 8px; align-items: stretch; }
+.kb-member { flex: none; border: 1.5px solid var(--oranye, #f08c00); color: #b35c00; background: #fff7eb; border-radius: 12px; padding: 0 12px; font-weight: 800; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.kb-member:hover { background: #ffedd2; }
+[data-info-pelanggan] a[data-jadi-member] { color: #b35c00; font-weight: 800; }
+.kb-dua { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.kb-dua [data-h=voucher_kode] { border-color: var(--teal); background: #f2fbfa; font-weight: 700; letter-spacing: .5px; }
 .kb-opsi { border: 1.5px dashed var(--garis); border-radius: 14px; padding: 10px 12px; }
 .kb-opsi > summary { cursor: pointer; list-style: none; display: flex; flex-direction: column; gap: 1px; }
 .kb-opsi > summary::-webkit-details-marker { display: none; }
@@ -625,3 +631,13 @@ body.fokus-kasir .kasir-kiri { min-height: calc(100vh - 110px); }
   .kasir-bawah small { font-weight: 800; font-size: 12px; } .kasir-bawah b { font-size: 24px; font-weight: 900; }
   .kasir-bawah .kb-bayar { flex: none; padding: 13px 26px; font-size: 18px; }
 }
+
+/* Notifikasi selisih kas kasir di Home (v1.34) */
+.selisih-kas { border-left: 5px solid var(--merah); }
+.selisih-baris { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--garis); }
+.selisih-baris small { display: block; color: var(--teks-2); }
+.selisih-baris .kurang { color: var(--merah); font-size: 17px; white-space: nowrap; }
+.selisih-baris .lebih { color: #b35c00; font-size: 17px; white-space: nowrap; }
+.tabel .baris-qris td { background: #f2fbfa; }
+@media (max-width: 900px) { .selisih-baris { grid-template-columns: 1fr auto; } .selisih-baris button { grid-column: 1 / -1; } .kb-dua { grid-template-columns: 1fr; } }
+.kb-dua [data-h=voucher_kode]::placeholder { text-transform: none; font-weight: 600; letter-spacing: 0; }
