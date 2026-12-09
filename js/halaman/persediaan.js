@@ -1,12 +1,12 @@
 // Persediaan: Daftar Produk (dengan stok & kartu stok), Defecta, Stok Kedaluwarsa, Stok Opname, Penyesuaian, Perpindahan.
-import { rute, sb, S, bisa, ambilSemua } from '../inti.js?v=1.40.0';
-import { ikon } from '../menu.js?v=1.40.0';
-import { esc, angka, rupiah, tanggal, waktu, toast, modal, pesanGalat, judulHalaman, unduhCSV } from '../ui.js?v=1.40.0';
-import { halamanCrud } from '../crud.js?v=1.40.0';
-import { cfgProduk } from './master.js?v=1.40.0';
-import { rutekanDokumen, barisTotal } from '../dokumen.js?v=1.40.0';
-import { ambilKonfig } from './pengaturan.js?v=1.40.0';
-import { bukaCetakLabel } from '../label.js?v=1.40.0';
+import { rute, sb, S, bisa, ambilSemua } from '../inti.js?v=1.41.0';
+import { ikon } from '../menu.js?v=1.41.0';
+import { esc, angka, rupiah, tanggal, waktu, toast, modal, pesanGalat, judulHalaman, unduhCSV } from '../ui.js?v=1.41.0';
+import { halamanCrud } from '../crud.js?v=1.41.0';
+import { cfgProduk } from './master.js?v=1.41.0';
+import { rutekanDokumen, barisTotal } from '../dokumen.js?v=1.41.0';
+import { ambilKonfig } from './pengaturan.js?v=1.41.0';
+import { bukaCetakLabel } from '../label.js?v=1.41.0';
 
 export const JENIS_MUTASI = {
   beli: 'Pembelian', retur_beli: 'Retur pembelian', penyesuaian: 'Penyesuaian', opname: 'Stok opname', pindah_keluar: 'Pindah keluar',
@@ -80,43 +80,125 @@ async function tempelStok(data) {
 }
 
 // ---------- Defecta ----------
-rute('persediaan/defecta', async el => {
-  el.innerHTML = judulHalaman('Defecta', 'Persediaan / Defecta', `<button class="tombol kedua" data-csv>${ikon('unduh')} Unduh</button>`) +
-    `<div class="kartu"><p class="pesan info" style="margin-top:0">Produk yang stoknya sudah di bawah atau sama dengan <b>stok minimum</b>. Centang lalu buat rencana pembelian atau SP.</p>
-    <div class="alat-tabel"><label class="cek" style="margin:0"><input type="checkbox" data-nol> Tampilkan juga produk stok habis yang belum diberi stok minimum</label>
-      <span style="margin-left:auto;display:flex;gap:8px"><button class="tombol kedua" data-ke="rencana">Buat Rencana Pembelian</button><button class="tombol" data-ke="pesanan">Buat SP</button></span></div>
-    <div class="bungkus-tabel"><table class="tabel kartu-hp"><thead><tr><th><input type="checkbox" data-semua></th><th>Produk</th><th class="angka">Stok</th><th class="angka">Min</th><th class="angka">Maks</th><th class="angka">Saran Pesan</th><th>Satuan</th></tr></thead>
-    <tbody data-isi><tr><td class="kosong" colspan="7">Memuat...</td></tr></tbody></table></div></div>`;
-  const [p, st] = await Promise.all([
-    ambilSemua(() => sb.from('produk').select('id,kode,nama,stok_min,stok_maks,harga_beli,satuan_id,satuan:satuan_id(nama)').eq('aktif', true).order('nama').order('id')),
-    ambilSemua(() => sb.from('stok_produk').select('produk_id,qty').eq('outlet_id', S.pengguna.outlet_id).order('produk_id')),
-  ]);
-  const stok = Object.fromEntries((st || []).map(s => [s.produk_id, Number(s.qty)]));
-  let data = [];
-  const gambar = () => {
-    const nol = el.querySelector('[data-nol]').checked;
-    data = p.map(x => ({ ...x, stok: stok[x.id] || 0 })).filter(x => (x.stok_min > 0 && x.stok <= x.stok_min) || (nol && x.stok <= 0))
-      .map(x => ({ ...x, saran: Math.max(1, Math.ceil((x.stok_maks > 0 ? x.stok_maks : Math.max(x.stok_min * 2, 1)) - x.stok)) }));
-    el.querySelector('[data-isi]').innerHTML = data.length ? data.map((x, i) => `<tr><td><input type="checkbox" data-pilih="${i}" checked></td>
-      <td data-label="Produk"><b>${esc(x.nama)}</b> <small style="color:var(--teks-2)">${esc(x.kode || '')}</small></td>
-      <td data-label="Stok" class="angka"><span class="chip ${x.stok <= 0 ? 'merah' : 'oranye'}">${angka(x.stok)}</span></td><td data-label="Min" class="angka">${angka(x.stok_min)}</td>
-      <td data-label="Maks" class="angka">${angka(x.stok_maks)}</td><td data-label="Saran" class="angka"><input type="number" class="input" style="width:90px;text-align:right" min="0" data-saran="${i}" value="${x.saran}"></td>
-      <td data-label="Satuan">${esc(x.satuan?.nama || '')}</td></tr>`).join('') : '<tr><td class="kosong" colspan="7">Tidak ada produk yang perlu dipesan. 👍</td></tr>';
+const TAHAP_DFK = { perlu: ['Perlu dipesan', 'merah'], rencana: ['Masuk rencana', 'oranye'], dipesan: ['Dipesan (SP)', 'teal'], datang: ['Sudah datang', 'hijau'], batal: ['Batal', ''] };
+const SUMBER_DFK = { manual: 'Dicatat', tertolak: 'Pelanggan ditolak', stok_min: 'Stok minimum' };
+// Catat defecta (HP/laptop): pilih produk dari daftar, atau ketik nama barang yang belum ada di master
+export function catatDefecta(selesai) {
+  let pilih = null;
+  modal({ judul: 'Catat Defecta', isi: `<p style="margin-top:0;color:var(--teks-2)">Barang yang perlu dibelanjakan: stok habis/menipis, dicari pelanggan, atau belum dijual.</p>
+    <form class="form-grid" onsubmit="return false"><label class="isian lebar"><span>Barang <i>*</i></span><input name="nama" data-cari-dfk required placeholder="Ketik nama (pilih dari daftar produk bila ada)" autocomplete="off"></label>
+    <label class="isian"><span>Jumlah perlu</span><input name="qty" type="number" min="1" step="any" value="1" inputmode="decimal"></label>
+    <label class="isian"><span>Pelanggan yang mencari</span><input name="pel"></label><label class="isian lebar"><span>Catatan</span><input name="cat" placeholder="mis. merek lain boleh, ukuran 60 ml"></label></form>`,
+    saatBuka: m => import('../dokumen.js?v=1.41.0').then(d => d.pasangCariProduk(m.querySelector('[data-cari-dfk]'), p => { pilih = p; setTimeout(() => { m.querySelector('[data-cari-dfk]').value = p.nama; }, 0); })),
+    tombol: [{ teks: 'Batal', kelas: 'kedua' }, { teks: 'Simpan', aksi: async m => {
+      const f = m.querySelector('form'); if (!f.reportValidity()) return false;
+      const nama = f.nama.value.trim();
+      const { error } = await sb.rpc('defecta_catat', { p_produk: pilih && pilih.nama === nama ? pilih.id : null, p_nama: nama, p_qty: Number(f.qty.value || 1), p_catatan: f.cat.value || null, p_pelanggan: f.pel.value || null });
+      if (error) throw error;
+      toast('Masuk defecta', 'sukses'); selesai?.();
+    } }] });
+}
+rute('persediaan/defecta', async (el, [tab]) => {
+  let mode = tab === 'stok' ? 'stok' : 'daftar', riwayat = false, saring = '', data = [], stokData = [];
+  const ubah = bisa('persediaan.defecta');
+  el.innerHTML = judulHalaman('Defecta', 'Persediaan / Defecta', `${ubah ? '<button class="tombol" data-catat>+ Catat defecta</button>' : ''}<button class="tombol kedua" data-csv>${ikon('unduh')} Unduh</button>`) +
+    `<div class="kartu"><div class="brd-tab dfk-tab" role="tablist"><button role="tab" data-mode="daftar">Daftar defecta <b data-jml></b></button><button role="tab" data-mode="stok">Stok di bawah minimum</button></div><div data-isi style="margin-top:12px"></div></div>`;
+  const isi = () => el.querySelector('[data-isi]');
+  const tandaTab = () => el.querySelectorAll('[data-mode]').forEach(b => { b.classList.toggle('aktif', b.dataset.mode === mode); b.setAttribute('aria-selected', b.dataset.mode === mode); });
+
+  // ---- Daftar defecta (tabel) ----
+  const muatDaftar = async () => {
+    isi().innerHTML = '<div class="kerangka-muat"><i></i><i></i><i></i></div>';
+    const { data: d, error } = await sb.rpc('defecta_daftar', { p_tutup: riwayat });
+    if (error) { isi().innerHTML = `<p class="pesan galat">${esc(pesanGalat(error))}</p>`; return; }
+    data = d || []; const buka = data.filter(x => x.status === 'buka');
+    el.querySelector('[data-jml]').textContent = buka.length ? `(${angka(buka.length)})` : '';
+    gambarDaftar();
   };
-  el.querySelector('[data-nol]').onchange = gambar;
-  el.querySelector('[data-semua]').onchange = e => el.querySelectorAll('[data-pilih]').forEach(c => c.checked = e.target.checked);
-  el.addEventListener('click', e => {
-    const b = e.target.closest('[data-ke]');
-    if (b) {
-      const pilih = [...el.querySelectorAll('[data-pilih]:checked')].map(c => { const x = data[c.dataset.pilih]; return { ...x, saran: Number(el.querySelector(`[data-saran="${c.dataset.pilih}"]`).value) }; }).filter(x => x.saran > 0);
-      if (!pilih.length) return toast('Centang minimal satu produk', 'galat');
-      const items = pilih.map(x => ({ produk_id: x.id, satuan_id: x.satuan_id, isi: 1, qty: x.saran, harga: Math.round(x.harga_beli || 0) }));
-      kirimKe(b.dataset.ke, b.dataset.ke === 'rencana' ? 'pembelian/rencana' : 'pembelian/pesanan', { header: {}, items });
-    }
-    if (e.target.closest('[data-csv]')) unduhCSV('defecta', [{ label: 'Kode', nilai: x => x.kode }, { label: 'Produk', nilai: x => x.nama }, { label: 'Stok', nilai: x => x.stok },
-      { label: 'Min', nilai: x => x.stok_min }, { label: 'Maks', nilai: x => x.stok_maks }, { label: 'Saran', nilai: x => x.saran }, { label: 'Satuan', nilai: x => x.satuan?.nama }], data);
+  const gambarDaftar = () => {
+    const hitung = k => data.filter(x => x.tahap === k).length, tampil = data.filter(x => !saring || x.tahap === saring);
+    isi().innerHTML = `<p class="pesan info" style="margin-top:0">Barang yang perlu dibelanjakan. Penjualan tertolak karena <b>stok habis</b> atau <b>tidak dijual</b> otomatis masuk ke sini. Tahap berubah sendiri saat barang masuk Rencana Pembelian, SP, lalu faktur diposting.</p>
+      <div class="alat-tabel dfk-alat"><span class="dfk-saring">${[['', 'Semua', data.filter(x => x.status === 'buka').length], ...['perlu', 'rencana', 'dipesan'].map(k => [k, TAHAP_DFK[k][0], hitung(k)])].map(([k, l, n]) => `<button class="chip ${saring === k ? 'teal' : ''}" data-saring="${k}">${l} ${angka(n)}</button>`).join('')}</span>
+        <label class="cek" style="margin:0"><input type="checkbox" data-riwayat ${riwayat ? 'checked' : ''}> Tampilkan yang sudah datang / batal (30 hari)</label>
+        ${ubah ? '<span class="dfk-tombol"><button class="tombol kedua kecil" data-dfk-ke="rencana">Buat Rencana Pembelian</button><button class="tombol kecil" data-dfk-ke="pesanan">Buat SP</button></span>' : ''}</div>
+      <div class="bungkus-tabel"><table class="tabel kartu-hp"><thead><tr>${ubah ? '<th><input type="checkbox" data-semua aria-label="Pilih semua"></th>' : ''}<th>Barang</th><th class="angka">Ditolak</th><th class="angka">Perlu</th><th class="angka">Stok</th><th class="angka">Laku/hari</th><th>Tahap</th>${ubah ? '<th></th>' : ''}</tr></thead>
+      <tbody>${tampil.length ? tampil.map(x => { const [tl, tw] = TAHAP_DFK[x.tahap] || [x.tahap, '']; return `<tr>
+        ${ubah ? `<td>${x.status === 'buka' ? `<input type="checkbox" data-pilih="${x.id}" ${x.tahap === 'perlu' ? 'checked' : ''} aria-label="Pilih ${esc(x.nama)}">` : ''}</td>` : ''}
+        <td data-label="Barang"><span><b>${esc(x.nama)}</b>${x.kode ? ` <small style="color:var(--teks-2)">${esc(x.kode)}</small>` : x.produk_id ? '' : ' <span class="chip oranye">belum ada di master</span>'}
+          <br><small style="color:var(--teks-2)">${esc(SUMBER_DFK[x.sumber] || x.sumber)} · ${waktu(x.dibuat)}${x.oleh ? ' · ' + esc(x.oleh) : ''}${x.pelanggan ? ' · pelanggan: ' + esc(x.pelanggan) : ''}${x.catatan ? ' · ' + esc(x.catatan) : ''}${x.supplier ? ' · PBF terakhir: ' + esc(x.supplier) : ''}</small></span></td>
+        <td data-label="Ditolak" class="angka">${x.tolak ? `<span class="chip merah">${angka(x.tolak)}×</span>` : '-'}</td>
+        <td data-label="Perlu" class="angka">${angka(x.qty)} ${esc(x.satuan || '')}</td>
+        <td data-label="Stok" class="angka">${x.produk_id ? `<span class="chip ${Number(x.stok) <= 0 ? 'merah' : ''}">${angka(x.stok)}</span>` : '-'}</td>
+        <td data-label="Laku/hari" class="angka">${x.produk_id ? angka(x.per_hari) : '-'}</td>
+        <td data-label="Tahap"><span class="chip ${tw}">${tl}</span>${x.dok_no ? `<br><small>${esc(x.dok_no)}</small>` : ''}${x.faktur_no ? `<br><small>${esc(x.faktur_no)}</small>` : ''}</td>
+        ${ubah ? `<td class="aksi">${x.status === 'buka' ? `<button class="tombol kedua kecil" data-dfk-batal="${x.id}">Batal</button>` : x.status === 'batal' ? `<button class="tombol kedua kecil" data-dfk-buka="${x.id}">Buka lagi</button>` : ''}</td>` : ''}</tr>`; }).join('')
+        : `<tr><td class="kosong" colspan="9">${saring ? 'Tidak ada pada tahap ini.' : 'Defecta kosong. Semua kebutuhan sudah dipesan. 👍'}</td></tr>`}</tbody></table></div>`;
+  };
+
+  // ---- Stok di bawah minimum (dihitung dari stok sistem) ----
+  const muatStok = async () => {
+    isi().innerHTML = '<div class="kerangka-muat"><i></i><i></i><i></i></div>';
+    const [p, st] = await Promise.all([
+      ambilSemua(() => sb.from('produk').select('id,kode,nama,stok_min,stok_maks,harga_beli,satuan_id,satuan:satuan_id(nama)').eq('aktif', true).order('nama').order('id')),
+      ambilSemua(() => sb.from('stok_produk').select('produk_id,qty').eq('outlet_id', S.pengguna.outlet_id).order('produk_id')),
+    ]);
+    const stok = Object.fromEntries((st || []).map(s => [s.produk_id, Number(s.qty)]));
+    isi().innerHTML = `<p class="pesan info" style="margin-top:0">Produk yang stoknya sudah di bawah atau sama dengan <b>stok minimum</b>. Centang lalu masukkan ke defecta, atau langsung buat rencana pembelian / SP.</p>
+      <div class="alat-tabel dfk-alat"><label class="cek" style="margin:0"><input type="checkbox" data-nol> Tampilkan juga produk stok habis yang belum diberi stok minimum</label>
+        <span class="dfk-tombol">${ubah ? '<button class="tombol kedua kecil" data-ke-dfk>Masukkan ke Defecta</button>' : ''}<button class="tombol kedua kecil" data-ke="rencana">Buat Rencana Pembelian</button><button class="tombol kecil" data-ke="pesanan">Buat SP</button></span></div>
+      <div class="bungkus-tabel"><table class="tabel kartu-hp"><thead><tr><th><input type="checkbox" data-semua aria-label="Pilih semua"></th><th>Produk</th><th class="angka">Stok</th><th class="angka">Min</th><th class="angka">Maks</th><th class="angka">Saran Pesan</th><th>Satuan</th></tr></thead>
+      <tbody data-isi-stok></tbody></table></div>`;
+    const gambar = () => {
+      const nol = isi().querySelector('[data-nol]').checked;
+      stokData = p.map(x => ({ ...x, stok: stok[x.id] || 0 })).filter(x => (x.stok_min > 0 && x.stok <= x.stok_min) || (nol && x.stok <= 0))
+        .map(x => ({ ...x, saran: Math.max(1, Math.ceil((x.stok_maks > 0 ? x.stok_maks : Math.max(x.stok_min * 2, 1)) - x.stok)) }));
+      isi().querySelector('[data-isi-stok]').innerHTML = stokData.length ? stokData.map((x, i) => `<tr><td><input type="checkbox" data-pilih-stok="${i}" checked></td>
+        <td data-label="Produk"><b>${esc(x.nama)}</b> <small style="color:var(--teks-2)">${esc(x.kode || '')}</small></td>
+        <td data-label="Stok" class="angka"><span class="chip ${x.stok <= 0 ? 'merah' : 'oranye'}">${angka(x.stok)}</span></td><td data-label="Min" class="angka">${angka(x.stok_min)}</td>
+        <td data-label="Maks" class="angka">${angka(x.stok_maks)}</td><td data-label="Saran" class="angka"><input type="number" class="input" style="width:90px;text-align:right" min="0" data-saran="${i}" value="${x.saran}"></td>
+        <td data-label="Satuan">${esc(x.satuan?.nama || '')}</td></tr>`).join('') : '<tr><td class="kosong" colspan="7">Tidak ada produk yang perlu dipesan. 👍</td></tr>';
+    };
+    isi().querySelector('[data-nol]').onchange = gambar;
+    gambar();
+  };
+  const muat = () => { tandaTab(); return (mode === 'stok' ? muatStok() : muatDaftar()).catch(e => { isi().innerHTML = `<p class="pesan galat">${esc(pesanGalat(e))}</p>`; }); };
+
+  el.addEventListener('change', e => {
+    if (e.target.matches('[data-riwayat]')) { riwayat = e.target.checked; muatDaftar(); }
+    if (e.target.matches('[data-semua]')) el.querySelectorAll('[data-pilih],[data-pilih-stok]').forEach(c => c.checked = e.target.checked);
   });
-  gambar();
+  el.addEventListener('click', async e => {
+    const t = e.target.closest('[data-mode],[data-saring],[data-catat],[data-dfk-ke],[data-dfk-batal],[data-dfk-buka],[data-ke],[data-ke-dfk],[data-csv]'); if (!t) return;
+    try {
+      if (t.dataset.mode) { mode = t.dataset.mode; history.replaceState(null, '', mode === 'stok' ? '#/persediaan/defecta/stok' : '#/persediaan/defecta'); return muat(); }
+      if (t.dataset.saring !== undefined) { saring = t.dataset.saring; return gambarDaftar(); }
+      if (t.dataset.catat !== undefined) return catatDefecta(() => { mode = 'daftar'; muat(); });
+      if (t.dataset.dfkKe) {
+        const id = new Set([...el.querySelectorAll('[data-pilih]:checked')].map(c => Number(c.dataset.pilih))), a = data.filter(x => id.has(x.id) && x.produk_id);
+        if (!a.length) return toast(id.size ? 'Barang yang belum ada di master tidak bisa dipesan. Tambahkan dulu di Master Produk.' : 'Centang minimal satu barang', 'galat');
+        return kirimKe(t.dataset.dfkKe, t.dataset.dfkKe === 'rencana' ? 'pembelian/rencana' : 'pembelian/pesanan', { header: {}, items: a.map(x => ({ produk_id: x.produk_id, satuan_id: x.satuan_id, isi: 1, qty: Number(x.qty), harga: Math.round(x.harga_beli || 0) })) });
+      }
+      if (t.dataset.dfkBatal || t.dataset.dfkBuka) {
+        t.disabled = true; const { error } = await sb.rpc('defecta_ubah', { p_id: Number(t.dataset.dfkBatal || t.dataset.dfkBuka), p_status: t.dataset.dfkBatal ? 'batal' : 'buka' });
+        if (error) { t.disabled = false; throw error; } toast(t.dataset.dfkBatal ? 'Defecta dibatalkan' : 'Defecta dibuka lagi', 'sukses'); return muatDaftar();
+      }
+      const pilihStok = () => [...el.querySelectorAll('[data-pilih-stok]:checked')].map(c => { const x = stokData[c.dataset.pilihStok]; return { ...x, saran: Number(el.querySelector(`[data-saran="${c.dataset.pilihStok}"]`).value) }; }).filter(x => x.saran > 0);
+      if (t.dataset.ke) {
+        const pilih = pilihStok(); if (!pilih.length) return toast('Centang minimal satu produk', 'galat');
+        return kirimKe(t.dataset.ke, t.dataset.ke === 'rencana' ? 'pembelian/rencana' : 'pembelian/pesanan', { header: {}, items: pilih.map(x => ({ produk_id: x.id, satuan_id: x.satuan_id, isi: 1, qty: x.saran, harga: Math.round(x.harga_beli || 0) })) });
+      }
+      if (t.dataset.keDfk !== undefined) {
+        const pilih = pilihStok(); if (!pilih.length) return toast('Centang minimal satu produk', 'galat');
+        t.disabled = true; const { data: n, error } = await sb.rpc('defecta_dari_stok', { p_items: pilih.map(x => ({ produk_id: x.id, qty: x.saran })) }); t.disabled = false;
+        if (error) throw error; toast(n ? `${angka(n)} produk masuk defecta` : 'Semua produk itu sudah ada di defecta', 'sukses'); mode = 'daftar'; return muat();
+      }
+      if (t.dataset.csv !== undefined) {
+        if (mode === 'stok') return unduhCSV('stok-di-bawah-minimum', [{ label: 'Kode', nilai: x => x.kode }, { label: 'Produk', nilai: x => x.nama }, { label: 'Stok', nilai: x => x.stok }, { label: 'Min', nilai: x => x.stok_min }, { label: 'Maks', nilai: x => x.stok_maks }, { label: 'Saran', nilai: x => x.saran }, { label: 'Satuan', nilai: x => x.satuan?.nama }], stokData);
+        return unduhCSV('defecta', [{ label: 'Barang', nilai: x => x.nama }, { label: 'Kode', nilai: x => x.kode }, { label: 'Sumber', nilai: x => SUMBER_DFK[x.sumber] }, { label: 'Ditolak', nilai: x => x.tolak }, { label: 'Perlu', nilai: x => x.qty }, { label: 'Satuan', nilai: x => x.satuan }, { label: 'Stok', nilai: x => x.stok }, { label: 'Laku per hari', nilai: x => x.per_hari }, { label: 'Tahap', nilai: x => TAHAP_DFK[x.tahap]?.[0] }, { label: 'Dokumen', nilai: x => x.dok_no || x.faktur_no }, { label: 'Pelanggan', nilai: x => x.pelanggan }, { label: 'Catatan', nilai: x => x.catatan }, { label: 'Dicatat', nilai: x => x.dibuat }, { label: 'Oleh', nilai: x => x.oleh }], data);
+      }
+    } catch (err) { toast(pesanGalat(err), 'galat'); }
+  });
+  muat();
 });
 
 // ---------- Stok Kedaluwarsa ----------
@@ -224,7 +306,7 @@ export function tampilCekHarga(daftar, batas, saran) {
 rute('persediaan/peringatan', async (el, [tab]) => {
   const k = await ambilKonfig();
   const aktif = JENIS_PERINGATAN.some(j => j[0] === tab) ? tab : 'ed';
-  const [jumlah, banner] = await Promise.all([hitungPeringatan(), import('./mutasi.js?v=1.40.0').then(m => m.bannerMutasi()).catch(() => '')]);
+  const [jumlah, banner] = await Promise.all([hitungPeringatan(), import('./mutasi.js?v=1.41.0').then(m => m.bannerMutasi()).catch(() => '')]);
   el.innerHTML = judulHalaman('Peringatan Stok', 'Persediaan / Peringatan Stok', `<button class="tombol kedua" data-csv>${ikon('unduh')} Unduh</button>`) + banner +
     `<div class="kartu"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${JENIS_PERINGATAN.map(([j, l, w]) => `<a href="#/persediaan/peringatan/${j}" class="tombol ${j === aktif ? '' : 'kedua'} kecil">${esc(l)} <span class="chip ${jumlah[j] ? w : ''}" style="margin-left:4px">${jumlah[j]}</span></a>`).join('')}</div>
     <p style="color:var(--teks-2);margin:0 0 10px" data-ket></p>
