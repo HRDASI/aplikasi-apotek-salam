@@ -1,7 +1,8 @@
 // Halaman daftar + form tambah/ubah/hapus yang dipakai ulang oleh semua master data.
-import { sb, S, bisa, ambilRef, hapusCache, ambilSemua } from './inti.js?v=1.34.1';
-import { ikon } from './menu.js?v=1.34.1';
-import { esc, angka, rupiah, tanggal, toast, modal, konfirmasi, pesanGalat, bacaForm, unduhCSV, judulHalaman } from './ui.js?v=1.34.1';
+import { sb, S, bisa, ambilRef, hapusCache, ambilSemua } from './inti.js?v=1.35.0';
+import { ikon } from './menu.js?v=1.35.0';
+import { esc, angka, rupiah, tanggal, toast, modal, konfirmasi, pesanGalat, bacaForm, unduhCSV, judulHalaman } from './ui.js?v=1.35.0';
+import { infoSaring, terapkanSaring, pasangSaring } from './saring-kolom.js?v=1.35.0';
 
 /*
  cfg = {
@@ -21,7 +22,8 @@ export function halamanCrud(cfg) {
   return async el => {
     let ke = 0;
     const bolehTulis = (cfg.kunciTulis || []).some(bisa);
-    const st = { hal: 0, q: '', total: 0, filter: {} };
+    const st = { hal: 0, q: '', total: 0, filter: {}, kol: {}, urut: null, tanpaView: false };
+    const tabelBaca = () => st.tanpaView ? cfg.tabel : (cfg.tabelDaftar || cfg.tabel);
     const per = cfg.perHalaman || 25;
     const kolomDaftar = cfg.kolom.filter(k => k.daftar !== false);
     const refKolom = cfg.kolom.filter(k => k.tipe === 'ref');
@@ -36,8 +38,9 @@ export function halamanCrud(cfg) {
           ${cfg.filterAktif ? `<select class="input" style="width:auto" data-aktif><option value="">Semua status</option><option value="1" selected>Aktif</option><option value="0">Nonaktif</option></select>` : ''}
           <span style="margin-left:auto;color:var(--teks-2)" data-info></span>
         </div>
+        ${cfg.saringKolom ? '<div class="bar-saring sembunyi" data-bar-saring></div>' : ''}
         <div class="bungkus-tabel"><table class="tabel kartu-hp"><thead><tr>
-          ${kolomDaftar.map(k => `<th class="${['angka', 'uang', 'persen'].includes(k.tipe) ? 'angka' : ''}">${esc(k.label)}</th>`).join('')}
+          ${kolomDaftar.map((k, i) => `<th class="${['angka', 'uang', 'persen'].includes(k.tipe) ? 'angka' : ''}" data-th="${i}">${cfg.saringKolom && infoSaring(k) ? `<button type="button" class="th-saring" data-saring="${i}" title="Filter & urutkan ${esc(k.label)}">${esc(k.label)}<span class="corong">▾</span></button>` : esc(k.label)}</th>`).join('')}
           ${cfg.outlet ? '<th>Outlet</th>' : ''}<th></th></tr></thead><tbody data-isi></tbody></table></div>
         <div class="paging" data-paging></div>
       </div>`;
@@ -57,6 +60,8 @@ export function halamanCrud(cfg) {
       if (cari) k = k.or((cfg.cari || ['nama']).map(f => `${f}.ilike.%${cari}%`).join(','));
       if (cfg.filterAktif && st.filter.aktif !== '') k = k.eq('aktif', st.filter.aktif === '1');
       if (cfg.saring) k = cfg.saring(k);
+      if (cfg.saringKolom) k = terapkanSaring(k, kolomDaftar, st.kol, !st.tanpaView);
+      if (st.urut) k = k.order(st.urut.f, { ascending: st.urut.naik, nullsFirst: false });
       return k.order(cfg.urut || 'nama', { ascending: cfg.naik !== false });
     }
 
@@ -80,9 +85,11 @@ export function halamanCrud(cfg) {
       const isi = el.querySelector('[data-isi]');
       const ini = ++ke;
       if (!st.data) isi.innerHTML = KERANGKA; else isi.classList.add('redup');
-      const { data, error, count } = await kueri(sb.from(cfg.tabel).select(selectStr(), { count: 'exact' }))
+      let { data, error, count } = await kueri(sb.from(tabelBaca()).select(selectStr(), { count: 'exact' }))
         .range(st.hal * per, st.hal * per + per - 1);
       if (ini !== ke) return;
+      // view daftar belum terpasang di database: pakai tabel asli (filter stok/ED dimatikan)
+      if (error && cfg.tabelDaftar && !st.tanpaView && /produk_daftar|relation|schema cache/i.test(error.message || '')) { st.tanpaView = true; return muat(); }
       isi.classList.remove('redup');
       if (error) { isi.innerHTML = `<tr><td class="kosong" colspan="99">${esc(pesanGalat(error))}</td></tr>`; return; }
       st.total = count || 0;
@@ -157,9 +164,10 @@ export function halamanCrud(cfg) {
       });
     }
 
+    if (cfg.saringKolom) pasangSaring(el, kolomDaftar, st, () => { st.hal = 0; muat(); });
     el.addEventListener('click', async e => {
       const t = e.target.closest('button');
-      if (!t) return;
+      if (!t || t.closest('.popup-saring') || t.dataset.saring !== undefined || t.closest('[data-bar-saring]')) return;
       if (t.dataset.aksiBaris) { const [j, i] = t.dataset.aksiBaris.split(':'); cfg.aksiBaris[j].fn(st.data[i]); return; }
       if (t.dataset.tambah !== undefined) bukaForm(null);
       else if (t.dataset.ubah !== undefined) bukaForm(st.data[t.dataset.ubah]);
@@ -173,7 +181,7 @@ export function halamanCrud(cfg) {
         toast('Terhapus'); muat();
       } else if (t.dataset.hal) { st.hal += Number(t.dataset.hal); muat(); }
       else if (t.dataset.csv !== undefined) {
-        let data; try { data = await ambilSemua(() => kueri(sb.from(cfg.tabel).select(selectStr())).order('id')); } catch (x) { return toast(pesanGalat(x), 'galat'); }
+        let data; try { data = await ambilSemua(() => kueri(sb.from(tabelBaca()).select(selectStr())).order('id')); } catch (x) { return toast(pesanGalat(x), 'galat'); }
         if (cfg.setelahMuat) for (let i = 0; i < data.length; i += 200) await cfg.setelahMuat(data.slice(i, i + 200));
         const kol = kolomDaftar.map(k => ({ label: k.label, nilai: r => k.tipe === 'ref' ? r[k.f + '__ref']?.[k.refLabel || 'nama'] : k.tipe === 'pilih' ? (k.opsi.find(o => o[0] === r[k.f]) || [, r[k.f]])[1] : k.tipe === 'bool' ? (r[k.f] ? 'Ya' : 'Tidak') : r[k.f] }));
         unduhCSV(cfg.judul.toLowerCase().replace(/\W+/g, '-'), kol, data);
