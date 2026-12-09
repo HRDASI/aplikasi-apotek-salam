@@ -1,8 +1,8 @@
 // Keuangan: Akun Kas, Buku Kas, Utang Usaha, Piutang Usaha.
-import { rute, sb, S, bisa, ambilRef, hapusCache } from '../inti.js?v=1.32.2';
-import { ikon } from '../menu.js?v=1.32.2';
-import { esc, angka, rupiah, tanggal, toast, modal, konfirmasi, pesanGalat, judulHalaman } from '../ui.js?v=1.32.2';
-import { rpc, hariIni, geserHari, barPeriode, tabelHtml, unduhTabel, cetakHtml } from '../tabel.js?v=1.32.2';
+import { rute, sb, S, bisa, ambilRef, hapusCache } from '../inti.js?v=1.32.3';
+import { ikon } from '../menu.js?v=1.32.3';
+import { esc, angka, rupiah, tanggal, toast, modal, konfirmasi, pesanGalat, judulHalaman } from '../ui.js?v=1.32.3';
+import { rpc, hariIni, geserHari, barPeriode, tabelHtml, unduhTabel, cetakHtml } from '../tabel.js?v=1.32.3';
 
 const galat = (el, e) => { el.innerHTML = `<p class="pesan galat">${esc(pesanGalat(e))}</p>`; };
 export async function akunKas() {
