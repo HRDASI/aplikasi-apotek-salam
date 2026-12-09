@@ -1,8 +1,8 @@
 // Jualan Online: Katalog Online (memilih produk yang tampil di website, foto, deskripsi).
 // Obat keras/OKT/psikotropika/narkotika & wajib resep tidak bisa ditampilkan (dijaga server: boleh_online).
-import { rute, sb, bisa, ambilRef } from '../inti.js?v=1.38.0';
-import { ikon } from '../menu.js?v=1.38.0';
-import { esc, angka, rupiah, toast, modal, pesanGalat, judulHalaman } from '../ui.js?v=1.38.0';
+import { rute, sb, bisa, ambilRef } from '../inti.js?v=1.39.0';
+import { ikon } from '../menu.js?v=1.39.0';
+import { esc, angka, rupiah, toast, modal, pesanGalat, judulHalaman } from '../ui.js?v=1.39.0';
 
 const PER = 50;
 const FILTER = [['belum', 'Belum tampil'], ['tampil', 'Sudah tampil'], ['dilarang', 'Tidak boleh online'], ['semua', 'Semua']];
