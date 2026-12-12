@@ -906,3 +906,19 @@ tr.bisa-klik { cursor: pointer; }
   .brd-aksi .tombol { padding: 9px 12px; font-size: 14px; white-space: nowrap; }
   .brd-aksi .brd-mulai { width: auto; flex: 1; }
 }
+
+/* Filter tabel laporan & analisis (v1.42) */
+.lap-saring { align-items: center; }
+.lap-saring [data-cari-lap] { width: 240px; max-width: 100%; }
+.lap-saring .lap-jumlah { color: var(--teks-2); font-size: 13px; }
+.lap-saring [data-alat-tab]:not(:empty) { margin-left: auto; }
+.saring-hp { display: none; }
+@media (max-width: 600px) {
+  .lap-saring [data-cari-lap] { width: 100%; }
+  .saring-hp { display: flex; gap: 6px; overflow-x: auto; width: 100%; padding-bottom: 2px; scrollbar-width: none; }
+  .saring-hp .chip.th-saring { all: unset; flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border: 1px solid var(--garis); border-radius: 99px; background: #fff; font-size: 12.5px; font-weight: 700; color: var(--teks); cursor: pointer; }
+  .saring-hp .chip.th-saring.aktif { background: #e6f7f6; border-color: var(--teal); color: var(--teal-gelap); }
+  .lap-saring [data-alat-tab]:not(:empty) { margin-left: 0; width: 100%; }
+  .lap-saring [data-alat-tab] .tombol { width: 100%; justify-content: center; }
+}
+.tabel .chip { white-space: nowrap; }
