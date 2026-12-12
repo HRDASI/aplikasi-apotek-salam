@@ -1,7 +1,7 @@
 // Filter & urut per kolom (gaya Excel / Apotek Digital) untuk tabel halamanCrud (cfg.saringKolom = true).
 // Kolom bisa memberi k.saring = { jenis: 'teks'|'pilih'|'angka'|'stok'|'ed', f: 'kolom_db', urut, opsi, cepat: [[label, nilai]], kosongF, view: true } atau false.
-import { ambilRef } from './inti.js?v=1.41.3';
-import { esc } from './ui.js?v=1.41.3';
+import { ambilRef } from './inti.js?v=1.42.0';
+import { esc } from './ui.js?v=1.42.0';
 
 const hariIni = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 const tambahHari = (t, n) => { const d = new Date(t + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -101,9 +101,9 @@ export function pasangSaring(el, kolom, st, ubah) {
     if (inf.jenis === 'angka') isi = `${inf.cepat ? `<div class="ps-chip">${inf.cepat.map(([l], j) => `<button type="button" class="chip" data-cepat="${j}">${esc(l)}</button>`).join('')}</div>` : ''}${angkaHtml()}
       ${inf.kosongF ? `<label class="cek"><input type="checkbox" data-kosong ${s.kosong ? 'checked' : ''}> ${esc(inf.labelKosong || '(Kosong)')}</label>` : ''}`;
     if (inf.jenis === 'stok') isi = `<div class="ps-daftar">${STATUS_STOK.map(([v, l]) => `<label class="cek"><input type="checkbox" data-status value="${v}" ${(s.status || []).includes(v) ? 'checked' : ''}> ${l}</label>`).join('')}</div>${angkaHtml()}`;
-    if (inf.jenis === 'ed') isi = `<div class="ps-daftar">${[['', 'Semua'], ['lewat', 'Sudah kedaluwarsa'], ['90', 'Kedaluwarsa ≤ 90 hari']].map(([v, l]) => `<label class="cek"><input type="radio" name="ps-ed" value="${v}" ${(s.ed || '') === v ? 'checked' : ''}> ${l}</label>`).join('')}</div>
+    if (inf.jenis === 'ed') isi = `${inf.tanpaEd ? '' : `<div class="ps-daftar">${[['', 'Semua'], ['lewat', 'Sudah kedaluwarsa'], ['90', 'Kedaluwarsa ≤ 90 hari']].map(([v, l]) => `<label class="cek"><input type="radio" name="ps-ed" value="${v}" ${(s.ed || '') === v ? 'checked' : ''}> ${l}</label>`).join('')}</div>`}
       <div class="ps-dua"><label>Dari<input class="input" type="date" data-dari value="${s.dari || ''}"></label><label>Sampai<input class="input" type="date" data-sampai value="${s.sampai || ''}"></label></div>`;
-    const teksUrut = ['teks', 'pilih'].includes(inf.jenis) ? ['A → Z', 'Z → A'] : inf.jenis === 'ed' ? ['Terdekat', 'Terjauh'] : ['Kecil → besar', 'Besar → kecil'];
+    const teksUrut = ['teks', 'pilih'].includes(inf.jenis) ? ['A → Z', 'Z → A'] : inf.jenis === 'ed' ? (inf.tanpaEd ? ['Terlama', 'Terbaru'] : ['Terdekat', 'Terjauh']) : ['Kecil → besar', 'Besar → kecil'];
     popup = document.createElement('div');
     popup.className = 'popup-saring'; popup.dataset.i = i;
     popup.innerHTML = `<b>${esc(k.label)}</b>
@@ -142,5 +142,6 @@ export function pasangSaring(el, kolom, st, ubah) {
     });
   });
   tandai();
+  return { tandai };
 }
 
