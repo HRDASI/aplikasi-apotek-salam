@@ -1,17 +1,17 @@
 // Penjualan: Kasir (dengan sesi), Pesanan, Daftar, Retur, Tertolak, QRIS, Riwayat Sesi, cetak struk.
-import { rute, sb, S, bisa, lihatNominal, ambilRef, ambilSemua, muatSesi, KONEKSI, HOOK, atauOffline, putusJaringan } from '../inti.js?v=1.42.1';
-import * as OFF from '../offline.js?v=1.42.1';
-import { ikon } from '../menu.js?v=1.42.1';
-import { esc, angka, rupiah, tanggal, waktu, toast, modal, konfirmasi, pesanGalat, judulHalaman, unduhCSV, bacaForm } from '../ui.js?v=1.42.1';
-import { pasangCariProduk, infoProduk, chipStatus } from '../dokumen.js?v=1.42.1';
-import { halamanCrud } from '../crud.js?v=1.42.1';
-import { ambilKonfig } from './pengaturan.js?v=1.42.1';
-import { cetakStrukHtml, bacaPrinter } from '../cetak.js?v=1.42.1';
-import { UJI } from '../config.js?v=1.42.1';
-import { isiNota, teksNota } from '../struk.js?v=1.42.1';
-import { ambilResep, cetakEtiket } from './pelayanan.js?v=1.42.1';
-import { bukaRetur, polaNota } from './retur.js?v=1.42.1';
-import { barcodeHtml } from '../label.js?v=1.42.1';
+import { rute, sb, S, bisa, lihatNominal, ambilRef, ambilSemua, muatSesi, KONEKSI, HOOK, atauOffline, putusJaringan } from '../inti.js?v=1.42.2';
+import * as OFF from '../offline.js?v=1.42.2';
+import { ikon } from '../menu.js?v=1.42.2';
+import { esc, angka, rupiah, tanggal, waktu, toast, modal, konfirmasi, pesanGalat, judulHalaman, unduhCSV, bacaForm } from '../ui.js?v=1.42.2';
+import { pasangCariProduk, infoProduk, chipStatus } from '../dokumen.js?v=1.42.2';
+import { halamanCrud } from '../crud.js?v=1.42.2';
+import { ambilKonfig } from './pengaturan.js?v=1.42.2';
+import { cetakStrukHtml, bacaPrinter } from '../cetak.js?v=1.42.2';
+import { UJI } from '../config.js?v=1.42.2';
+import { isiNota, teksNota } from '../struk.js?v=1.42.2';
+import { ambilResep, cetakEtiket } from './pelayanan.js?v=1.42.2';
+import { bukaRetur, polaNota } from './retur.js?v=1.42.2';
+import { barcodeHtml } from '../label.js?v=1.42.2';
 
 const hariIni = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 const awalBulan = () => hariIni().slice(0, 8) + '01';
@@ -210,7 +210,7 @@ async function tampilKasir(induk) {
     <div class="kartu kasir-kiri">
       <div class="kb-cari"><span class="kb-cari-ikon">🔍</span><div class="kb-cari-isi"><input class="input" data-cari placeholder="Cari nama obat, kode, atau keluhan… atau scan barcode"></div>
         ${bundel?.length ? `<select class="input" data-paket><option value="">+ Paket</option>${bundel.map(b => `<option value="${b.id}">${esc(b.nama)} · ${rupiah(b.harga)}</option>`).join('')}</select>` : ''}</div>
-      <div class="kb-pintas"><span><kbd>F2</kbd>Cari</span>${bisa('penjualan.retur') ? '<span><kbd>F4</kbd>Retur</span>' : ''}<span><kbd>F9</kbd>Bayar</span><span><kbd>Esc</kbd>Keluar layar penuh</span></div>
+      <div class="kb-pintas"><span><kbd>Alt+C</kbd>/<kbd>F2</kbd>Cari</span>${bisa('penjualan.retur') ? '<span><kbd>Alt+R</kbd>/<kbd>F4</kbd>Retur</span>' : ''}<span><kbd>Alt+B</kbd>/<kbd>Ctrl+Enter</kbd>/<kbd>F9</kbd>Bayar</span><span><kbd>Esc</kbd>Keluar layar penuh</span></div>
       ${K.resep ? `<p class="pesan info" style="margin:0 0 8px">Menebus resep <b>${esc(K.resep.no)}</b> a.n. ${esc(K.resep.pasien)}${K.resep.racikan_ditebus ? ` · ${K.resep.racikan_ditebus} racikan` : ''}${K.resep.etiket ? ' · etiket dicetak setelah bayar' : ''}. <a href="#" data-lepas-resep>Lepas</a></p>` : ''}
       ${K.online ? `<p class="pesan info" style="margin:0 0 8px">Pesanan online <b>${esc(K.online.no)}</b>${K.header.nama_pemesan ? ' atas nama ' + esc(K.header.nama_pemesan) : ''}. Setelah dibayar, pesanan otomatis ditandai selesai. <a href="#" data-lepas-online>Lepas</a></p>` : ''}
       ${K.pesanan_id ? `<p class="pesan info" style="margin:0 0 8px">Mengerjakan pesanan <b>${esc(K.pesanan_no || '')}</b>${K.header.nama_pemesan ? ' atas nama ' + esc(K.header.nama_pemesan) : ''}. <a href="#" data-lepas-pesanan>Lepas</a></p>` : ''}
@@ -238,7 +238,7 @@ async function tampilKasir(induk) {
       <div data-galat></div>
       <div data-total class="kasir-total"></div>
       <div class="kb-tombol"><button class="kb-tunda" data-tunda title="Simpan sebagai pesanan / tunda">Tunda</button>
-        <button class="kb-bayar" data-bayar>BAYAR <kbd>F9</kbd></button></div>
+        <button class="kb-bayar" data-bayar>BAYAR <kbd>Alt+B</kbd></button></div>
       <button class="kb-kosongkan" data-kosongkan>Kosongkan keranjang</button>
     </div>
     <div class="kasir-bawah hanya-hp"><div><small>TOTAL BAYAR</small><b data-total-hp>Rp 0</b></div><button class="kb-bayar" data-bayar>BAYAR</button></div>
@@ -360,7 +360,7 @@ async function tampilKasir(induk) {
     if (b.hasAttribute('data-member') || b.hasAttribute('data-jadi-member')) {
       e.preventDefault();
       if (KONEKSI.putus) return toast('Daftar member butuh internet', 'galat');
-      const { daftarMember } = await import('./member.js?v=1.42.1');
+      const { daftarMember } = await import('./member.js?v=1.42.2');
       daftarMember(p => { K.pelanggan = { id: p.id, nama: p.nama, telp: p.telp, kode: p.kode, member: true, stamp: p.stamp }; tampilKasir_(); }, b.hasAttribute('data-jadi-member') ? K.pelanggan : null);
     }
     if (b.hasAttribute('data-lepas-resep')) { e.preventDefault(); K = kosongkan(); tampilKasir_(); }
@@ -501,9 +501,11 @@ async function tampilKasir(induk) {
   document.onkeydown = e => {
     if (!location.hash.startsWith('#/penjualan/kasir')) { document.onkeydown = null; return; }
     if (document.querySelector('.latar-modal')) return;
-    if (e.key === 'F2') { e.preventDefault(); el.querySelector('[data-cari]')?.focus(); }
-    if (e.key === 'F4' && bisa('penjualan.retur')) { e.preventDefault(); bukaRetur().catch(x => toast(pesanGalat(x), 'galat')); }
-    if (e.key === 'F9') { e.preventDefault(); bayar(); }
+    // tombol pintas tanpa F (laptop dengan Fn): Alt+C cari, Alt+R retur, Alt+B / Ctrl+Enter bayar
+    const alt = e.altKey && !e.ctrlKey && !e.shiftKey && !e.metaKey;
+    if (e.key === 'F2' || (alt && e.code === 'KeyC')) { e.preventDefault(); el.querySelector('[data-cari]')?.focus(); }
+    if ((e.key === 'F4' || (alt && e.code === 'KeyR')) && bisa('penjualan.retur')) { e.preventDefault(); bukaRetur().catch(x => toast(pesanGalat(x), 'galat')); }
+    if (e.key === 'F9' || (alt && e.code === 'KeyB') || (e.ctrlKey && !e.altKey && e.key === 'Enter')) { e.preventDefault(); bayar(); }
   };
   document.dispatchEvent(new Event('kasir-tampil'));
   hitung();
