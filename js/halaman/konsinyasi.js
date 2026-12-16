@@ -1,8 +1,8 @@
 // Konsinyasi (barang titipan): Konsinyasi Masuk, Status, Retur, Stok.
-import { rute, sb, S, bisa, ambilSemua } from '../inti.js?v=1.42.2';
-import { ikon } from '../menu.js?v=1.42.2';
-import { esc, angka, rupiah, tanggal, toast, konfirmasi, pesanGalat, judulHalaman, unduhCSV } from '../ui.js?v=1.42.2';
-import { rutekanDokumen, barisTotal, chipStatus } from '../dokumen.js?v=1.42.2';
+import { rute, sb, S, bisa, ambilSemua } from '../inti.js?v=1.43.0';
+import { ikon } from '../menu.js?v=1.43.0';
+import { esc, angka, rupiah, tanggal, toast, konfirmasi, pesanGalat, judulHalaman, unduhCSV } from '../ui.js?v=1.43.0';
+import { rutekanDokumen, barisTotal, chipStatus, cekHargaWajar } from '../dokumen.js?v=1.43.0';
 
 const refPenitip = { f: 'supplier_id', label: 'Penitip / Supplier', tipe: 'ref', ref: 'supplier', wajib: true, ubahBatch: true };
 const sum = (it, fn) => it.reduce((a, r) => a + fn(r), 0);
@@ -24,6 +24,8 @@ rutekanDokumen({
     { f: 'sub', label: 'Subtotal', tipe: 'hitung', hitung: r => rupiah((r.qty || 0) * (r.harga || 0)) },
   ],
   itemBaru: p => ({ qty: 1, harga: Math.round(p.harga_beli || 0) }), hargaSatuan: (p, isi) => Math.round((p.harga_beli || 0) * isi), gabung: false,
+  // kasus Omega-3 75'S: harga titip per satuan dasar harus wajar dibanding harga jual & harga beli
+  cekWajar: st => ({ setuju: null, daftar: cekHargaWajar(st.items, r => (r.harga || 0) / (r.isi || 1)) }),
   total: (h, it) => barisTotal([['Nilai titipan', rupiah(sum(it, r => (r.qty || 0) * (r.harga || 0))), true]]),
   validasi: (h, it) => it.some(r => !(r.qty > 0)) ? 'Jumlah harus lebih dari 0.' : null,
   ttdKiri: 'Penitip', ttdKanan: 'Penerima (Apotek)',
