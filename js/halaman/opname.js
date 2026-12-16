@@ -1,8 +1,9 @@
 // Stok Opname baru: hitung di HP (tim lapangan, blind count) + periksa, sesuaikan & verifikasi di laptop (admin).
-import { rute, sb, S, bisa, KONEKSI } from '../inti.js?v=1.42.2';
-import { ikon } from '../menu.js?v=1.42.2';
-import { esc, angka, rupiah, tanggal, waktu, toast, modal, konfirmasi, pesanGalat, judulHalaman } from '../ui.js?v=1.42.2';
-import { unduhData } from '../unduh.js?v=1.42.2';
+import { rute, sb, S, bisa, KONEKSI } from '../inti.js?v=1.43.0';
+import { ikon } from '../menu.js?v=1.43.0';
+import { esc, angka, rupiah, tanggal, waktu, toast, modal, konfirmasi, pesanGalat, judulHalaman } from '../ui.js?v=1.43.0';
+import { unduhData } from '../unduh.js?v=1.43.0';
+import { BATAS_SELISIH, tanyaTidakWajar } from '../dokumen.js?v=1.43.0';
 
 const STATUS_SESI = { buka: ['Sedang dihitung', 'teal'], tutup: ['Ditutup, menunggu verifikasi', 'oranye'], verifikasi: ['Terverifikasi', 'hijau'], batal: ['Dibatalkan', ''] };
 const STATUS_PRODUK = {
@@ -374,6 +375,9 @@ function tabSesuai(isi, d, id, muatUlang) {
   const ubah = new Map();
   let semua = false;
   const nilaiBaris = b => { const u = ubah.get(b.hid) || {}; return { final: u.final ?? b.final, penyebab: u.penyebab ?? b.penyebab ?? '', catatan: u.catatan ?? b.catatan ?? '', cek: u.cek ?? b.cek }; };
+  // K1/K3: tandai baris yang perlu persetujuan Pemilik (tambah barang titipan / selisih > Rp 1 jt)
+  const titipan = new Set();
+  const perluSetuju = (b, sel) => sel > 0 && titipan.has(Number(b.batch_id)) ? 'tambah barang titipan' : Math.abs(sel * Number(b.hpp || 0)) > BATAS_SELISIH ? 'selisih > ' + rupiah(BATAS_SELISIH) : '';
   isi.innerHTML = `${kunci ? '<div class="so-pita hijau">Sesi sudah diverifikasi. Stok sudah disesuaikan. Batalkan verifikasi bila perlu mengubah.</div>' : `<div class="so-pita">Isi <b>penyebab selisih</b> dan centang ✓ setiap baris yang selisih. Bila jumlah fisik petugas salah, koreksi di kolom <b>Fisik final</b> (dicatat sebagai kesalahan petugas). Stok baru berubah saat tombol <b>Verifikasi</b> ditekan.</div>`}
     <div class="alat-tabel so-saring">
       <label class="cek" style="margin:0"><input type="checkbox" data-semua-baris> Tampilkan juga baris yang cocok</label>
@@ -392,7 +396,7 @@ function tabSesuai(isi, d, id, muatUlang) {
         <td data-label="HPP" class="angka">${rupiah(b.hpp)}</td><td data-label="Sistem" class="angka">${angka(b.sistem)}</td><td data-label="Fisik petugas" class="angka">${angka(b.fisik)}</td>
         <td data-label="Fisik final" class="angka">${kunci ? angka(v.final) : `<input class="input so-angka" data-k="final" inputmode="decimal" value="${esc(v.final)}">`}</td>
         <td data-label="Selisih" class="angka"><b class="${sel < 0 ? 'so-min-teks' : sel > 0 ? 'so-plus-teks' : ''}">${tandaAngka(sel)}</b>${b.diterapkan !== null && b.diterapkan !== undefined && Number(b.diterapkan) !== sel ? `<br><small>masuk stok ${tandaAngka(b.diterapkan)}</small>` : ''}</td>
-        <td data-label="Nilai" class="angka">${rupiah(nilai)}</td>
+        <td data-label="Nilai" class="angka">${rupiah(nilai)}${sel !== 0 && perluSetuju(b, sel) ? `<br><span class="chip merah" title="Perlu persetujuan Pemilik saat verifikasi">${esc(perluSetuju(b, sel))}</span>` : ''}</td>
         <td data-label="Penyebab">${kunci ? esc(v.penyebab || '-') : `<select class="input" data-k="penyebab"><option value="">${sel ? '— pilih —' : '-'}</option>${PNY.map(x => `<option ${x === v.penyebab ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`}</td>
         <td data-label="Catatan">${kunci ? esc(v.catatan || '') : `<input class="input" data-k="catatan" value="${esc(v.catatan)}">`}</td>
         <td data-label="✓">${kunci ? (v.cek ? '✓' : '') : `<input type="checkbox" data-k="cek" ${v.cek ? 'checked' : ''}>`}</td></tr>`;
@@ -426,6 +430,8 @@ function tabSesuai(isi, d, id, muatUlang) {
         await simpan();
         const sel = baris.filter(b => Number(b.final) !== Number(b.sistem));
         const nil = sel.reduce((a, b) => a + (Number(b.final) - Number(b.sistem)) * Number(b.hpp || 0), 0);
+        const tw = sel.map(b => { const s = Number(b.final) - Number(b.sistem), why = perluSetuju(b, s); return why ? `<b>${esc(b.p.nama)}</b> (batch ${esc(b.no_batch || '-')}): ${why}, ${s > 0 ? '+' : ''}${angka(s)} senilai ${rupiah(Math.abs(s * Number(b.hpp || 0)))}` : ''; }).filter(Boolean);
+        if (!await tanyaTidakWajar(tw, { setuju: bisa('akses.setuju_selisih') })) return;
         if (!await konfirmasi('Verifikasi stok opname?', `<b>${angka(sel.length)} baris</b> batch akan disesuaikan, nilai bersih <b>${rupiah(nil)}</b>. Stok sistem langsung berubah (bisa dibatalkan lewat <i>Batalkan Verifikasi</i>).`, 'Verifikasi', '')) return;
         const r = await rpc('so_verifikasi', { p_sesi: id });
         toast(`Terverifikasi: ${r.baris} batch disesuaikan`, 'sukses'); muatUlang();
@@ -433,6 +439,15 @@ function tabSesuai(isi, d, id, muatUlang) {
     } catch (er) { toast(pesanGalat(er), 'galat'); }
   });
   gambar();
+  // ambil tanda titipan per batch (bertahap 300 id), lalu gambar ulang
+  const ids = [...new Set(baris.map(b => Number(b.batch_id)).filter(Boolean))];
+  (async () => {
+    for (let i = 0; i < ids.length; i += 300) {
+      const { data } = await sb.from('stok_batch').select('id').in('id', ids.slice(i, i + 300)).eq('konsinyasi', true);
+      (data || []).forEach(x => titipan.add(Number(x.id)));
+    }
+    if (titipan.size) gambar();
+  })().catch(() => {});
 }
 
 async function tabelPetugas(isi, sesi) {
