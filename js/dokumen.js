@@ -1,9 +1,9 @@
 // Halaman dokumen transaksi (daftar + editor) yang dipakai ulang:
 // rencana pembelian, SP, faktur, retur, penyesuaian, opname, perpindahan, konsinyasi.
-import { sb, S, bisa, ambilRef, rute, atauOffline } from './inti.js?v=1.42.2';
-import { cariProdukL, infoProdukL } from './offline.js?v=1.42.2';
-import { ikon } from './menu.js?v=1.42.2';
-import { esc, angka, rupiah, tanggal, waktu, toast, konfirmasi, pesanGalat, judulHalaman, unduhCSV } from './ui.js?v=1.42.2';
+import { sb, S, bisa, ambilRef, rute, atauOffline } from './inti.js?v=1.43.0';
+import { cariProdukL, infoProdukL } from './offline.js?v=1.43.0';
+import { ikon } from './menu.js?v=1.43.0';
+import { esc, angka, rupiah, tanggal, waktu, toast, konfirmasi, pesanGalat, judulHalaman, unduhCSV } from './ui.js?v=1.43.0';
 
 export const STATUS = {
   draft: ['Draft', ''], posting: ['Diposting', 'hijau'], batal: ['Batal', 'merah'], diproses: ['Diproses', 'teal'],
@@ -16,6 +16,44 @@ export const chipStatus = (s, cfg) => `<span class="chip ${infoStatus(s, cfg)?.[
 const hariIni = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 const awalBulan = () => hariIni().slice(0, 8) + '01';
 const bulat = (v, d = 4) => Math.round(Number(v || 0) * 10 ** d) / 10 ** d;
+
+// ---------- Peringatan data tidak wajar (kasus Omega-3 75'S: harga sebotol tercatat sebagai harga per kapsul) ----------
+// Sama dengan batas bawaan di server (konfigurasi 'wajar'): 3x harga, selisih Rp 1 juta.
+export const KALI_WAJAR = 3, BATAS_SELISIH = 1000000;
+const kali = v => (Math.round(v * 10) / 10).toLocaleString('id-ID');
+// hargaDasar(r) = harga pokok per satuan dasar untuk baris r (0 = tidak dicek)
+export function cekHargaWajar(items, hargaDasar) {
+  const out = [];
+  for (const r of items) {
+    const p = r._p, h = Number(hargaDasar(r) || 0); if (!p || !(h > 0)) continue;
+    const jual = Number(p.harga_jual || 0), beli = Number(p.harga_beli || 0), sd = esc(p.satuanDasar || 'satuan'), nm = `<b>${esc(p.nama)}</b>`;
+    if (jual > 0 && h > KALI_WAJAR * jual) out.push(`${nm}: harga pokok ${rupiah(h)} per ${sd} = <b>${kali(h / jual)}x harga jual</b> (${rupiah(jual)}). Cek satuan &amp; isi.`);
+    else if (beli > 0 && h > KALI_WAJAR * beli) out.push(`${nm}: harga pokok ${rupiah(h)} per ${sd} = <b>${kali(h / beli)}x harga beli biasa</b> (${rupiah(beli)}).`);
+    else if (beli > 0 && h * KALI_WAJAR < beli) out.push(`${nm}: harga pokok ${rupiah(h)} per ${sd} hanya <b>1/${kali(beli / h)} harga beli biasa</b> (${rupiah(beli)}).`);
+  }
+  return out;
+}
+// selisih(r) = { qty: +tambah/-kurang (satuan dasar), batch } atau null. Sama dengan aturan server (_wajib_setuju).
+export function cekSelisihWajar(items, selisih) {
+  const out = [];
+  for (const r of items) {
+    const s = selisih(r); if (!s || !s.qty) continue;
+    const b = s.batch, hpp = Number(b?.hpp ?? r.hpp ?? r._p?.harga_beli ?? 0), nm = `<b>${esc(r._p?.nama || 'Produk #' + r.produk_id)}</b>`;
+    if (b?.konsinyasi && s.qty > 0) out.push(`${nm}: tambah <b>${angka(s.qty)}</b> barang titipan. Dicatat sebagai koreksi titipan (tidak mengurangi utang ke penitip).`);
+    else if (Math.abs(s.qty) * hpp > BATAS_SELISIH) out.push(`${nm}: selisih ${s.qty > 0 ? '+' : ''}${angka(s.qty)} senilai <b>${rupiah(Math.abs(s.qty) * hpp)}</b>.`);
+  }
+  return out;
+}
+// Tampilkan daftar peringatan; true = pengguna tetap mau lanjut.
+export async function tanyaTidakWajar(daftar, { setuju = false } = {}) {
+  if (!daftar.length) return true;
+  const ket = setuju === null ? 'Periksa lagi satuan, isi, dan harga sebelum lanjut.'
+    : setuju ? 'Anda berhak menyetujui. Dengan melanjutkan, persetujuan Anda dicatat di Log Aktivitas.'
+    : 'Baris ini <b>perlu persetujuan Pemilik</b>. Posting akan ditolak; minta Pemilik yang memposting.';
+  return konfirmasi('Periksa dulu: data tidak wajar', `<span style="color:var(--merah,#c62828)">Ada ${daftar.length} baris yang tidak wajar:</span>
+    <ul style="margin:8px 0;padding-left:18px;max-height:240px;overflow:auto">${daftar.slice(0, 30).map(x => `<li style="margin-bottom:4px">${x}</li>`).join('')}${daftar.length > 30 ? `<li>... dan ${daftar.length - 30} lainnya</li>` : ''}</ul>
+    <small style="color:var(--teks-2)">${ket} Contoh kasus: Omega-3 75'S tercatat Rp 432.000 per kapsul (padahal harga sebotol), sehingga stok bernilai Rp 128 juta.</small>`, 'Tetap lanjut', 'bahaya');
+}
 
 // ---------- Data produk untuk baris item ----------
 const cacheSatuan = {};
@@ -351,6 +389,7 @@ function halamanEditor(cfg) {
         tombol('Simpan Draft', 'kedua', async () => { const id = await simpan(); toast('Draft tersimpan', 'sukses'); muatUlang(id); });
         if (cfg.stok) tombol(cfg.labelPosting || 'Simpan & Posting', '', async () => {
           if (!st.items.length) throw new Error('Belum ada barang.');
+          if (cfg.cekWajar) { const c = await cfg.cekWajar(st); if (!await tanyaTidakWajar(c.daftar || [], c)) return; }
           if (!await konfirmasi(cfg.labelPosting || 'Posting', cfg.pesanPosting || 'Setelah diposting, stok langsung berubah dan dokumen tidak bisa diubah lagi (hanya bisa dibatalkan). Lanjutkan?', 'Ya, posting', '')) return;
           const id = await simpan();
           const { error } = await sb.rpc('posting_dok', { p_jenis: cfg.jenis, p_id: id });
