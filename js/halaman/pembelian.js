@@ -1,11 +1,11 @@
 // Pembelian: Rencana Pembelian, Pesanan Pembelian (SP), Faktur Pembelian, Retur Pembelian.
-import { sb, S } from '../inti.js?v=1.42.2';
-import { esc, angka, rupiah, tanggal, toast, pesanGalat } from '../ui.js?v=1.42.2';
-import { rutekanDokumen, barisTotal } from '../dokumen.js?v=1.42.2';
-import { ambilKonfig, MODE_PPN } from './pengaturan.js?v=1.42.2';
-import { tampilCekHarga } from './persediaan.js?v=1.42.2';
+import { sb, S } from '../inti.js?v=1.43.0';
+import { esc, angka, rupiah, tanggal, toast, pesanGalat } from '../ui.js?v=1.43.0';
+import { rutekanDokumen, barisTotal, cekHargaWajar } from '../dokumen.js?v=1.43.0';
+import { ambilKonfig, MODE_PPN } from './pengaturan.js?v=1.43.0';
+import { tampilCekHarga } from './persediaan.js?v=1.43.0';
 
-const infoHeader = async h => (await import('./program.js?v=1.42.2')).infoProgram(h);
+const infoHeader = async h => (await import('./program.js?v=1.43.0')).infoProgram(h);
 const refSupplier = (wajib = true) => ({ f: 'supplier_id', label: 'Supplier / PBF', tipe: 'ref', ref: 'supplier', wajib });
 const gudangOutlet = { f: 'gudang_id', label: 'Masuk ke Gudang', tipe: 'ref', ref: 'gudang', refKolom: 'id,nama,outlet_id', saring: o => o.outlet_id === S.pengguna.outlet_id, bantu: 'Kosongkan untuk gudang utama.' };
 const kolomSupplierDaftar = { label: 'Supplier', nilai: r => esc(r.supplier?.nama || '-') };
@@ -120,6 +120,8 @@ rutekanDokumen({
     { f: 'biaya_lain', label: 'Biaya Lain (Rp)', tipe: 'uang', bantu: 'Mis. ongkos kirim/materai.' }, { f: 'catatan', label: 'Catatan', tipe: 'area' },
   ],
   headerTambahan: ['pesanan_id', 'ppn_persen'], bawaan: bawaanFaktur, setelahPosting: cekMarginFaktur,
+  // harga pokok per satuan dasar (termasuk PPN, seperti harga beli produk) dibanding harga jual & harga beli biasa
+  cekWajar: st => ({ setuju: null, daftar: cekHargaWajar(st.items, r => (r.harga || 0) * (1 - (r.diskon_persen || 0) / 100) / (r.isi || 1) * (st.header.ppn_mode === 'tambah' ? 1 + tarifPPN(st.header) / 100 : 1)) }),
   item: [
     { f: 'produk', label: 'Produk', tipe: 'produk' }, { f: 'satuan', label: 'Satuan', tipe: 'satuan' },
     { f: 'qty', label: 'Jumlah', tipe: 'angka', lebar: 75 }, { f: 'bonus', label: 'Bonus', tipe: 'angka', lebar: 70 },
