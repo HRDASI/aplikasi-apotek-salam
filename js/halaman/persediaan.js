@@ -1,17 +1,17 @@
 // Persediaan: Daftar Produk (dengan stok & kartu stok), Defecta, Stok Kedaluwarsa, Stok Opname, Penyesuaian, Perpindahan.
-import { rute, sb, S, bisa, ambilSemua } from '../inti.js?v=1.42.2';
-import { ikon } from '../menu.js?v=1.42.2';
-import { esc, angka, rupiah, tanggal, waktu, toast, modal, pesanGalat, judulHalaman, unduhCSV } from '../ui.js?v=1.42.2';
-import { halamanCrud } from '../crud.js?v=1.42.2';
-import { cfgProduk } from './master.js?v=1.42.2';
-import { rutekanDokumen, barisTotal } from '../dokumen.js?v=1.42.2';
-import { ambilKonfig } from './pengaturan.js?v=1.42.2';
-import { bukaCetakLabel } from '../label.js?v=1.42.2';
+import { rute, sb, S, bisa, ambilSemua } from '../inti.js?v=1.43.0';
+import { ikon } from '../menu.js?v=1.43.0';
+import { esc, angka, rupiah, tanggal, waktu, toast, modal, pesanGalat, judulHalaman, unduhCSV } from '../ui.js?v=1.43.0';
+import { halamanCrud } from '../crud.js?v=1.43.0';
+import { cfgProduk } from './master.js?v=1.43.0';
+import { rutekanDokumen, barisTotal, cekHargaWajar, cekSelisihWajar } from '../dokumen.js?v=1.43.0';
+import { ambilKonfig } from './pengaturan.js?v=1.43.0';
+import { bukaCetakLabel } from '../label.js?v=1.43.0';
 
 export const JENIS_MUTASI = {
   beli: 'Pembelian', retur_beli: 'Retur pembelian', penyesuaian: 'Penyesuaian', opname: 'Stok opname', pindah_keluar: 'Pindah keluar',
   pindah_masuk: 'Pindah masuk', konsinyasi: 'Konsinyasi masuk', retur_konsinyasi: 'Retur konsinyasi', jual: 'Penjualan', retur_jual: 'Retur penjualan',
-  selisih_mutasi: 'Selisih mutasi',
+  selisih_mutasi: 'Selisih mutasi', koreksi_titipan: 'Koreksi titipan (tidak mengubah utang)',
 };
 const namaJenis = j => j.startsWith('batal_') ? 'Batal ' + (JENIS_MUTASI[j.slice(6)] || j.slice(6)).toLowerCase() : (JENIS_MUTASI[j] || j);
 const hariIni = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
@@ -89,7 +89,7 @@ export function catatDefecta(selesai) {
     <form class="form-grid" onsubmit="return false"><label class="isian lebar"><span>Barang <i>*</i></span><input name="nama" data-cari-dfk required placeholder="Ketik nama (pilih dari daftar produk bila ada)" autocomplete="off"></label>
     <label class="isian"><span>Jumlah perlu</span><input name="qty" type="number" min="1" step="any" value="1" inputmode="decimal"></label>
     <label class="isian"><span>Pelanggan yang mencari</span><input name="pel"></label><label class="isian lebar"><span>Catatan</span><input name="cat" placeholder="mis. merek lain boleh, ukuran 60 ml"></label></form>`,
-    saatBuka: m => import('../dokumen.js?v=1.42.2').then(d => d.pasangCariProduk(m.querySelector('[data-cari-dfk]'), p => { pilih = p; setTimeout(() => { m.querySelector('[data-cari-dfk]').value = p.nama; }, 0); })),
+    saatBuka: m => import('../dokumen.js?v=1.43.0').then(d => d.pasangCariProduk(m.querySelector('[data-cari-dfk]'), p => { pilih = p; setTimeout(() => { m.querySelector('[data-cari-dfk]').value = p.nama; }, 0); })),
     tombol: [{ teks: 'Batal', kelas: 'kedua' }, { teks: 'Simpan', aksi: async m => {
       const f = m.querySelector('form'); if (!f.reportValidity()) return false;
       const nama = f.nama.value.trim();
@@ -306,7 +306,7 @@ export function tampilCekHarga(daftar, batas, saran) {
 rute('persediaan/peringatan', async (el, [tab]) => {
   const k = await ambilKonfig();
   const aktif = JENIS_PERINGATAN.some(j => j[0] === tab) ? tab : 'ed';
-  const [jumlah, banner] = await Promise.all([hitungPeringatan(), import('./mutasi.js?v=1.42.2').then(m => m.bannerMutasi()).catch(() => '')]);
+  const [jumlah, banner] = await Promise.all([hitungPeringatan(), import('./mutasi.js?v=1.43.0').then(m => m.bannerMutasi()).catch(() => '')]);
   el.innerHTML = judulHalaman('Peringatan Stok', 'Persediaan / Peringatan Stok', `<button class="tombol kedua" data-csv>${ikon('unduh')} Unduh</button>`) + banner +
     `<div class="kartu"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${JENIS_PERINGATAN.map(([j, l, w]) => `<a href="#/persediaan/peringatan/${j}" class="tombol ${j === aktif ? '' : 'kedua'} kecil">${esc(l)} <span class="chip ${jumlah[j] ? w : ''}" style="margin-left:4px">${jumlah[j]}</span></a>`).join('')}</div>
     <p style="color:var(--teks-2);margin:0 0 10px" data-ket></p>
@@ -354,6 +354,13 @@ rute('persediaan/peringatan', async (el, [tab]) => {
 // ---------- Dokumen persediaan ----------
 const gudangOutlet = (label, wajib = false) => ({ f: 'gudang_id', label, tipe: 'ref', ref: 'gudang', refKolom: 'id,nama,outlet_id', saring: o => o.outlet_id === S.pengguna.outlet_id, wajib, ubahBatch: true });
 const filterGudang = h => ({ gudang_id: h.gudang_id || undefined });
+const batchBaris = r => (r._batch || []).find(b => String(b.id) === String(r.batch_id)) || (r.batch_id && r.batch ? { ...r.batch, hpp: r.hpp } : null);
+// K1/K3: tambah barang titipan & selisih > Rp 1 jt perlu persetujuan Pemilik; HPP batch baru dicek kewajarannya
+const cekWajarStok = (st, selisih) => {
+  const sel = cekSelisihWajar(st.items, selisih);
+  const harga = cekHargaWajar(st.items, r => r.batch_id ? 0 : r.hpp);
+  return { daftar: [...sel, ...harga], setuju: sel.length ? bisa('akses.setuju_selisih') : null };
+};
 const kolomGudang = { label: 'Gudang', nilai: r => esc(r.gudang?.nama || 'Utama') };
 
 rutekanDokumen({
@@ -370,6 +377,7 @@ rutekanDokumen({
     { f: 'sel', label: 'Selisih', tipe: 'hitung', hitung: r => r.qty_fisik === null || r.qty_fisik === undefined ? '' : (() => { const s = r.qty_fisik - (r.qty_sistem || 0); return `<span class="chip ${s < 0 ? 'merah' : s > 0 ? 'hijau' : ''}">${s > 0 ? '+' : ''}${angka(s)}</span>`; })() },
   ],
   itemBaru: () => ({ qty_sistem: 0, qty_fisik: null }), fokus: 'qty_fisik', gabung: false,
+  cekWajar: st => cekWajarStok(st, r => r.qty_fisik === null || r.qty_fisik === undefined || r.qty_fisik === '' ? null : { qty: Number(r.qty_fisik) - Number(r.qty_sistem || 0), batch: batchBaris(r) }),
   saatPilihBatch: (r, b) => { r.qty_sistem = Number(b?.qty || 0); r.no_batch = b ? null : r.no_batch; r.ed = b ? null : r.ed; },
   aksiItem: [{ teks: 'Muat semua stok gudang', fn: async st => {
     const data = await ambilSemua(() => { const q = sb.from('stok_batch').select('id,produk_id,no_batch,ed,qty,hpp,gudang_id,konsinyasi,gudang:gudang_id(nama), produk:produk_id(nama)').eq('outlet_id', S.pengguna.outlet_id).gt('qty', 0).order('id'); return st.header.gudang_id ? q.eq('gudang_id', st.header.gudang_id) : q; });
@@ -397,6 +405,7 @@ rutekanDokumen({
     { f: 'alasan', label: 'Alasan', tipe: 'pilih', opsi: ALASAN },
   ],
   itemBaru: p => ({ arah: 'kurang', qty: 1, hpp: Math.round(p.harga_beli || 0), alasan: 'Koreksi' }), gabung: false,
+  cekWajar: st => /^stok awal/i.test(st.header.catatan || '') ? { daftar: [] } : cekWajarStok(st, r => ({ qty: (r.arah === 'tambah' ? 1 : -1) * Number(r.qty || 0), batch: batchBaris(r) })),
   validasi: (h, it) => it.some(r => r.arah === 'kurang' && !r.batch_id) ? 'Pengurangan stok wajib memilih batch.' : it.some(r => !(r.qty > 0)) ? 'Jumlah harus lebih dari 0.' : null,
   total: (h, it) => barisTotal([['Ditambah', angka(it.filter(r => r.arah === 'tambah').reduce((a, r) => a + (r.qty || 0), 0))], ['Dikurangi', angka(it.filter(r => r.arah === 'kurang').reduce((a, r) => a + (r.qty || 0), 0))]]),
 });
