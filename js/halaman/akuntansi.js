@@ -1,9 +1,9 @@
 // Akuntansi: Daftar Akun, Buku Besar & Jurnal, Aktiva Tetap; Laporan Keuangan (laba rugi, neraca, arus kas).
-import { rute, sb, S, bisa } from '../inti.js?v=1.42.2';
-import { ikon } from '../menu.js?v=1.42.2';
-import { esc, rupiah, tanggal, toast, modal, konfirmasi, pesanGalat, judulHalaman } from '../ui.js?v=1.42.2';
-import { rpc, hariIni, geserHari, barPeriode, tabelHtml, unduhTabel, cetakHtml } from '../tabel.js?v=1.42.2';
-import { akunKas, opsiKas } from './keuangan.js?v=1.42.2';
+import { rute, sb, S, bisa } from '../inti.js?v=1.43.0';
+import { ikon } from '../menu.js?v=1.43.0';
+import { esc, angka, rupiah, tanggal, toast, modal, konfirmasi, pesanGalat, judulHalaman } from '../ui.js?v=1.43.0';
+import { rpc, hariIni, geserHari, barPeriode, tabelHtml, unduhTabel, cetakHtml } from '../tabel.js?v=1.43.0';
+import { akunKas, opsiKas } from './keuangan.js?v=1.43.0';
 
 const TIPE = [['aset', 'Aset'], ['kewajiban', 'Kewajiban'], ['ekuitas', 'Ekuitas'], ['pendapatan', 'Pendapatan'], ['hpp', 'HPP'], ['beban', 'Beban']];
 const galat = (el, e) => { el.innerHTML = `<p class="pesan galat">${esc(pesanGalat(e))}</p>`; };
@@ -117,10 +117,13 @@ rute('laporan/keuangan', async el => {
   const susun = () => `<div class="bungkus-tabel"><table class="tabel"><tbody>${rows.map(([t, v, g]) => `<tr style="${g ? 'font-weight:800;background:var(--latar)' : ''}"><td style="${g ? '' : 'padding-left:24px'}">${esc(t)}</td><td class="angka">${v === null ? '' : rupiah(v)}</td></tr>`).join('')}</tbody></table></div>`;
   const muat = async () => {
     try {
-      const n = bp.nilai(); rows = []; let catatan = '';
+      const n = bp.nilai(); rows = []; let catatan = '', awas = '';
       if (mode === 'laba') {
         const l = labaRugi(await rpc('neraca_saldo', n)), isiG = a => a.forEach(([r, v]) => rows.push([r.nama, v]));
         rows.push(['Pendapatan', null, 1]); isiG(l.rinci.pendapatan); rows.push(['Penjualan bersih', l.pend, 1], ['Harga pokok', null, 1]); isiG(l.rinci.hpp); rows.push(['Laba kotor', l.kotor, 1], ['Beban', null, 1]); isiG(l.rinci.beban); rows.push(['Total beban', l.beban, 1], ['Laba bersih', l.bersih, 1]);
+        // K7: selisih opname/penyesuaian (5102 + 5103 titipan) yang besar dibanding penjualan membuat laba tidak wajar
+        const sel = l.rinci.hpp.filter(([r]) => ['5102', '5103'].includes(r.kode)).reduce((a, [, v]) => a + v, 0);
+        if (Math.abs(sel) >= 1000000 && Math.abs(sel) > 0.1 * Math.max(l.pend, 0)) awas = `<p class="pesan galat">⚠️ Selisih opname &amp; penyesuaian stok <b>${rupiah(sel)}</b>${l.pend > 0 ? ` = <b>${angka(Math.round(Math.abs(sel) / l.pend * 100))}%</b> dari penjualan` : ''}. Laba bersih bisa tidak wajar. Cek dokumen opname/penyesuaian dan Riwayat titipan (Keuangan → Utang) sebelum laporan dipakai.</p>`;
         catatan = 'Harga pokok sudah termasuk PPN masukan. MDR QRIS/bank tidak dipotong otomatis: catat lewat Kas Keluar ke akun Beban Admin Bank & MDR.';
       } else if (mode === 'neraca') {
         const d = (await rpc('neraca_saldo', { ...n, p_dari: n.p_sampai })).map(r => ({ ...r, s: Number(r.awal) + Number(r.debit) - Number(r.kredit) }));
@@ -135,7 +138,7 @@ rute('laporan/keuangan', async el => {
         rows.push(['Total masuk', m, 1], ['Uang keluar', null, 1]); a.baris.filter(b => b.keluar > 0).forEach(b => { rows.push([b.kat, b.keluar]); k += Number(b.keluar); });
         rows.push(['Total keluar', k, 1], ['Saldo akhir kas & bank', Number(a.awal) + m - k, 1]);
       }
-      html = susun(); isi.innerHTML = html + (catatan ? `<p style="color:var(--teks-2);font-size:13px">${esc(catatan)}</p>` : '');
+      html = susun(); isi.innerHTML = awas + html + (catatan ? `<p style="color:var(--teks-2);font-size:13px">${esc(catatan)}</p>` : '');
     } catch (e) { galat(isi, e); }
   };
   el.querySelector('[data-mode]').onchange = e => { mode = e.target.value; muat(); };
