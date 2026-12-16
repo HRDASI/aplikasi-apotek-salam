@@ -1,7 +1,7 @@
 // Manajemen Pengguna: daftar pengguna, peran & hak akses, log aktivitas.
-import { rute, sb, S, bisa, ambilRef, hapusCache } from '../inti.js?v=1.42.2';
-import { MENU, ikon } from '../menu.js?v=1.42.2';
-import { esc, waktu, toast, modal, konfirmasi, pesanGalat, bacaForm, judulHalaman, unduhCSV } from '../ui.js?v=1.42.2';
+import { rute, sb, S, bisa, ambilRef, hapusCache } from '../inti.js?v=1.43.0';
+import { MENU, ikon } from '../menu.js?v=1.43.0';
+import { esc, waktu, toast, modal, konfirmasi, pesanGalat, bacaForm, judulHalaman, unduhCSV } from '../ui.js?v=1.43.0';
 
 // ---------- Daftar Pengguna ----------
 rute('pengguna/daftar', async el => {
@@ -89,6 +89,7 @@ function pohonAkses(akses) {
     <div class="grup-akses"><label class="cek" style="margin:0"><input type="checkbox" value="persediaan.lihat" ${cek('persediaan.lihat') ? 'checked' : ''}> Lihat daftar produk saja (tanpa mengubah)</label></div>
     <div class="grup-akses"><label class="cek" style="margin:0"><input type="checkbox" value="akses.harga_usulan" ${cek('akses.harga_usulan') ? 'checked' : ''}> Melihat usulan harga jual (harga beli naik)</label>
       <label class="cek" style="margin:6px 0 0"><input type="checkbox" value="akses.harga_setuju" ${cek('akses.harga_setuju') ? 'checked' : ''}> Boleh menyetujui / menolak usulan harga jual</label></div>
+    <div class="grup-akses"><label class="cek" style="margin:0"><input type="checkbox" value="akses.setuju_selisih" ${cek('akses.setuju_selisih') ? 'checked' : ''}> Boleh menyetujui selisih stok besar (&gt; Rp 1 juta) &amp; tambah barang titipan saat opname/penyesuaian</label></div>
     <div class="grup-akses"><label class="cek" style="margin:0"><input type="checkbox" value="penjualan.batal" ${cek('penjualan.batal') || cek('penjualan') ? 'checked' : ''}> Boleh membatalkan transaksi penjualan</label>
       <label class="cek" style="margin:6px 0 0"><input type="checkbox" value="penjualan.retur_setuju" ${cek('penjualan.retur_setuju') || cek('penjualan') ? 'checked' : ''}> Boleh menyetujui retur di luar batas kasir</label>
       <label class="cek" style="margin:6px 0 0"><input type="checkbox" value="akses.nominal" ${cek('akses.nominal') ? 'checked' : ''}> Boleh melihat total nilai penjualan & selisih kas</label></div>
