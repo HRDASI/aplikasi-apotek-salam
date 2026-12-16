@@ -1,8 +1,8 @@
 // Keuangan: Akun Kas, Buku Kas, Utang Usaha, Piutang Usaha.
-import { rute, sb, S, bisa, ambilRef, hapusCache } from '../inti.js?v=1.42.2';
-import { ikon } from '../menu.js?v=1.42.2';
-import { esc, angka, rupiah, tanggal, toast, modal, konfirmasi, pesanGalat, judulHalaman } from '../ui.js?v=1.42.2';
-import { rpc, hariIni, geserHari, barPeriode, tabelHtml, unduhTabel, cetakHtml } from '../tabel.js?v=1.42.2';
+import { rute, sb, S, bisa, ambilRef, hapusCache } from '../inti.js?v=1.43.0';
+import { ikon } from '../menu.js?v=1.43.0';
+import { esc, angka, rupiah, tanggal, toast, modal, konfirmasi, pesanGalat, judulHalaman } from '../ui.js?v=1.43.0';
+import { rpc, hariIni, geserHari, barPeriode, tabelHtml, unduhTabel, cetakHtml } from '../tabel.js?v=1.43.0';
 
 const galat = (el, e) => { el.innerHTML = `<p class="pesan galat">${esc(pesanGalat(e))}</p>`; };
 export async function akunKas() {
@@ -123,9 +123,10 @@ function halamanTagihan(piutang) {
         if (error) throw error;
         const jml = f => d.filter(f).reduce((a, x) => a + Number(x.sisa), 0), h = hariIni(), st = (l, v, w) => `<div class="statistik"><small>${l}</small><b style="color:${w && v > 0 ? w : 'inherit'}">${rupiah(v)}</b></div>`;
         el.innerHTML = judulHalaman(K.judul, 'Keuangan / ' + K.judul, `<button class="tombol kedua" data-unduh>${ikon('unduh')} Unduh</button><button class="tombol kedua" data-awal>Saldo Awal</button>`) +
-          `<div class="kartu" style="margin-bottom:16px"><div class="grid-4">${st('Total sisa', jml(() => true))}${st('⚠ Lewat jatuh tempo', jml(x => x.jatuh_tempo && x.jatuh_tempo < h), 'var(--merah)')}${piutang ? '' : st('Kredit retur', kredit.reduce((a, x) => a + Number(x.sisa), 0)) + st('Utang konsinyasi (sudah laku)', kons.reduce((a, x) => a + Number(x.sisa), 0))}</div></div>
+          `<div class="kartu" style="margin-bottom:16px"><div class="grid-4">${st('Total sisa', jml(() => true))}${st('⚠ Lewat jatuh tempo', jml(x => x.jatuh_tempo && x.jatuh_tempo < h), 'var(--merah)')}${piutang ? '' : st('Kredit retur', kredit.reduce((a, x) => a + Number(x.sisa), 0)) + st('Utang konsinyasi (sudah laku)', kons.reduce((a, x) => a + Math.max(0, Number(x.sisa)), 0))}</div></div>
           <div class="kartu">${piutang ? '' : barUtang()}<div data-tagihan>${tabelHtml(kol, saring(), { kosong: 'Tidak ada tagihan yang belum lunas.' })}</div>${piutang ? '' : '<div data-ditandai></div>'}${piutang ? '<p style="color:var(--teks-2);font-size:13px">Batas kredit per pelanggan diatur di Kontak → Pelanggan. Tanpa batas kredit, pelanggan tidak bisa membeli secara kredit.</p>' : ''}</div>
-          ${kons.length ? `<div class="kartu"><h3>Barang konsinyasi yang sudah laku</h3>${tabelHtml([{ l: 'Penitip', n: r => r.supplier }, { l: 'Harus dibayar', n: r => r.sisa, t: 'uang', jml: true }, { l: '', n: () => '', h: r => r.sisa > 0 ? `<button class="tombol kecil" data-kons="${r.supplier_id}">Bayar</button>` : '' }], kons)}</div>` : ''}
+          ${kons.length ? `<div class="kartu"><h3>Barang konsinyasi yang sudah laku</h3>${kons.some(r => r.sisa < -0.5) ? '<p class="pesan galat">Ada utang ke penitip yang <b>minus</b>. Ini tanda data titipan salah (opname/harga). Buka <b>Riwayat</b> untuk melihat penyebabnya.</p>' : ''}${tabelHtml([{ l: 'Penitip', n: r => r.supplier }, { l: 'Harus dibayar', n: r => r.sisa, t: 'uang', jml: true, h: r => r.sisa < -0.5 ? `<span class="chip merah">Minus ${rupiah(-r.sisa)}</span>` : rupiah(r.sisa) },
+            { l: '', n: () => '', h: r => `<button class="tombol kecil kedua" data-riw-kons="${r.supplier_id}" data-nama="${esc(r.supplier || '')}">Riwayat</button> ${r.sisa > 0 ? `<button class="tombol kecil" data-kons="${r.supplier_id}">Bayar</button>` : ''}` }], kons)}</div>` : ''}
           <div class="kartu"><h3>Riwayat pembayaran (100 terakhir)</h3>${tabelHtml([{ l: 'Tanggal', n: r => r.tanggal, t: 'tgl' }, { l: 'No.', n: r => r.no }, { l: 'Nama', n: r => r.supplier?.nama || r.pelanggan?.nama || '-' }, { l: 'Lewat', n: r => r.kas?.nama || 'Kredit retur ' + (r.retur?.no || '') }, { l: 'Jumlah', n: r => r.jumlah, t: 'uang' }, { l: 'Keterangan', n: r => r.keterangan },
             { l: '', n: () => '', h: r => r.status === 'batal' ? '<span class="chip merah">Batal</span>' : `<button class="ikon-aksi hapus" data-batal="${r.id}" title="Batalkan">${ikon('hapus')}</button>` }], riw, { kosong: 'Belum ada pembayaran.' })}</div>`;
         for (const k of [...pilih]) if (!d.some(r => kunciT(r) === k)) pilih.delete(k);
@@ -158,6 +159,7 @@ function halamanTagihan(piutang) {
       const q = s => e.target.closest(s), b = q('[data-bayar]'), k = q('[data-kons]'), x = q('[data-batal]'), a = q('[data-hapus-awal]');
       if (b) { const [s, id] = b.dataset.bayar.split(':'); form(d.find(t => t.sumber === s && t.id === Number(id)), K.jenis); }
       if (k) form(kons.find(t => t.supplier_id === Number(k.dataset.kons)), 'konsinyasi');
+      const rk = q('[data-riw-kons]'); if (rk) riwayatPenitip(Number(rk.dataset.riwKons), rk.dataset.nama);
       if (q('[data-awal]')) formAwal().catch(z => toast(pesanGalat(z), 'galat'));
       if (q('[data-unduh]')) unduhTabel(K.judul.toLowerCase().replace(' ', '-'), kol, saring());
       if ((x || a) && await konfirmasi('Batalkan', x ? 'Batalkan pembayaran ini? Sisa tagihan akan kembali bertambah.' : 'Batalkan saldo awal ini?', 'Batalkan')) try { await rpc('batal_keuangan', { p_tabel: x ? 'pembayaran_usaha' : 'saldo_awal', p_id: Number(x ? x.dataset.batal : a.dataset.hapusAwal) }); toast('Dibatalkan'); muat(); } catch (z) { toast(pesanGalat(z), 'galat'); }
@@ -165,6 +167,48 @@ function halamanTagihan(piutang) {
     await muat();
   };
 }
+// ---------- K5/K6: riwayat & rekap per penitip barang titipan ----------
+const JENIS_KONS = { konsinyasi: 'Titipan masuk', retur_konsinyasi: 'Retur ke penitip', jual: 'Terjual', retur_jual: 'Retur penjualan', opname: 'Selisih opname',
+  penyesuaian: 'Penyesuaian', koreksi_titipan: 'Koreksi titipan', pindah_keluar: 'Pindah keluar', pindah_masuk: 'Pindah masuk', setor: 'Setoran ke penitip' };
+const namaJenisKons = j => j.startsWith('batal_') ? 'Batal ' + (JENIS_KONS[j.slice(6)] || j.slice(6)).toLowerCase() : (JENIS_KONS[j] || j);
+export function riwayatPenitip(supplierId, nama) {
+  const awal = hariIni().slice(0, 8) + '01';
+  const m = modal({ judul: 'Riwayat titipan · ' + (nama || ''), ukuran: 'besar', isi: `<div class="alat-tabel"><input type="date" class="input" style="width:auto" data-dari value="${awal}" aria-label="Dari">
+      <input type="date" class="input" style="width:auto" data-sampai value="${hariIni()}" aria-label="Sampai"><button class="tombol kedua" data-tampil>Tampilkan</button>
+      <button class="tombol kedua" data-cetak-riw style="margin-left:auto">Cetak rekap &amp; bukti setor</button></div><div data-riw>Memuat...</div>` });
+  let d = null;
+  const kolProduk = [{ l: 'Produk', n: r => r.produk }, { l: 'Masuk', n: r => r.masuk, t: 'angka' }, { l: 'Terjual', n: r => r.laku, t: 'angka' }, { l: 'Retur', n: r => r.retur, t: 'angka' },
+    { l: 'Selisih opname', n: r => r.selisih, t: 'angka' }, { l: 'Nilai terjual', n: r => r.nilai_laku, t: 'uang', jml: true }, { l: 'Nilai selisih', n: r => r.nilai_selisih, t: 'uang', jml: true }];
+  const kolBaris = [{ l: 'Tanggal', n: r => r.tgl, t: 'tgl' }, { l: 'Jenis', n: r => namaJenisKons(r.jenis) }, { l: 'No.', n: r => r.ref_no }, { l: 'Produk', n: r => r.produk || '-' },
+    { l: 'Qty', n: r => r.qty, t: 'angka' }, { l: 'Utang +/-', n: r => r.nilai, t: 'uang' }, { l: 'Saldo utang', n: r => r.saldo, h: r => `<span style="color:${r.saldo < -0.5 ? 'var(--merah)' : 'inherit'}">${rupiah(r.saldo)}</span>` }, { l: 'Oleh', n: r => r.oleh }];
+  const kolSetor = [{ l: 'Tanggal', n: r => r.tgl, t: 'tgl' }, { l: 'No.', n: r => r.ref_no }, { l: 'Jumlah', n: r => -r.nilai, t: 'uang', jml: true }, { l: 'Keterangan', n: r => r.ket }, { l: 'Oleh', n: r => r.oleh }];
+  const ringkas = () => { const laku = d.produk.reduce((a, r) => a + Number(r.nilai_laku), 0), sel = d.produk.reduce((a, r) => a + Number(r.nilai_selisih), 0);
+    return [['Utang awal periode', d.awal], ['+ Barang terjual', laku], ['+/- Selisih opname & penyesuaian', sel], ['- Setoran ke penitip', d.setor], ['Utang akhir periode', d.akhir]]; };
+  const gambar = () => {
+    const minus = Number(d.akhir) < -0.5, w = m.el.querySelector('[data-riw]');
+    w.innerHTML = `${minus ? '<p class="pesan galat">Utang ke penitip <b>minus</b>. Artinya sistem menganggap apotek sudah membayar lebih dari barang yang laku, biasanya karena opname atau harga titipan salah. Cek baris di bawah.</p>' : ''}
+      <div class="grid-4" style="margin-bottom:12px">${ringkas().map(([l, v]) => `<div class="statistik"><small>${l}</small><b style="color:${l.startsWith('Utang akhir') && v < -0.5 ? 'var(--merah)' : 'inherit'}">${rupiah(v)}</b></div>`).join('')}</div>
+      <h3>Rekap per produk</h3>${tabelHtml(kolProduk, d.produk, { kosong: 'Tidak ada gerakan barang pada periode ini.' })}
+      <h3>Rincian</h3>${tabelHtml(kolBaris, d.baris, { kosong: 'Tidak ada transaksi pada periode ini.', maks: 3000 })}`;
+  };
+  const muat = async () => {
+    const dari = m.el.querySelector('[data-dari]').value, sampai = m.el.querySelector('[data-sampai]').value;
+    try { d = await rpc('riwayat_konsinyasi', { p_supplier: supplierId, p_dari: dari, p_sampai: sampai }); d.dari = dari; d.sampai = sampai; gambar(); }
+    catch (e) { galat(m.el.querySelector('[data-riw]'), e); }
+  };
+  m.el.querySelector('[data-tampil]').onclick = muat;
+  m.el.querySelector('[data-cetak-riw]').onclick = () => {
+    if (!d) return;
+    const setor = d.baris.filter(r => r.jenis === 'setor');
+    cetakHtml('Rekap Barang Titipan · ' + (d.penitip || nama || ''), `Periode ${tanggal(d.dari)} s/d ${tanggal(d.sampai)}`,
+      `<table style="margin:8px 0">${ringkas().map(([l, v]) => `<tr><td style="padding:2px 16px 2px 0">${esc(l)}</td><td style="text-align:right"><b>${rupiah(v)}</b></td></tr>`).join('')}</table>
+      <h4>Rekap per produk</h4>${tabelHtml(kolProduk, d.produk, { maks: 5000, kosong: '-' })}
+      <h4>Bukti setoran ke penitip</h4>${tabelHtml(kolSetor, setor, { maks: 5000, kosong: 'Belum ada setoran pada periode ini.' })}
+      <table style="width:100%;margin-top:40px"><tr><td style="text-align:center">Penitip<br><br><br><br>(..............................)</td><td style="text-align:center">Apotek<br><br><br><br>(..............................)</td></tr></table>`);
+  };
+  muat();
+}
+
 rute('keuangan/utang', halamanTagihan(false));
 rute('keuangan/piutang', halamanTagihan(true));
 
